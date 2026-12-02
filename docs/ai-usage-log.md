@@ -6,3 +6,4 @@ what we changed and why. Keep it updated with each pull request.
 | Date | Tool | What we asked for | What we changed | Why |
 |------|------|-------------------|-----------------|-----|
 | 2026-12-02 | Claude Code | Requirements analysis, architecture proposal, Phase 0 repository skeleton (shared schemas, verdict config, compose, CI) | | |
+| 2026-12-02 | Claude Code | M11 Verdict Engine: rules, sensitivity, what-if, API, Dockerfile, unit tests, smoke test, decision record 0002 | | |
