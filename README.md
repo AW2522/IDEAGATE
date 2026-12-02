@@ -63,6 +63,35 @@ UI development with hot reload (gateway from compose on port 8000):
 cd services/ui && npm ci && npm run dev    # http://localhost:5173
 ```
 
+## Kubernetes (minikube)
+
+A separate minikube profile `ideagate` with the Calico CNI (needed later for NetworkPolicy).
+Everything runs in the namespace `idea-validator`; the manifests are in [k8s/](k8s/).
+
+```bash
+minikube start -p ideagate --driver=docker --cni=calico --memory=3000 --cpus=2 \
+  --disk-size=15g --addons=metrics-server
+bash scripts/k8s_secrets.sh     # creates the app-secrets Secret from .env (never committed)
+bash scripts/k8s_deploy.sh      # builds images tagged with the commit SHA, loads and applies them
+
+kubectl --context ideagate -n idea-validator port-forward svc/ui 8081:8080
+python scripts/smoke_stack.py http://localhost:8081
+```
+
+Useful checks:
+
+```bash
+kubectl --context ideagate -n idea-validator get pods,hpa
+kubectl --context ideagate -n idea-validator top pods             # measured usage
+kubectl --context ideagate -n idea-validator rollout undo deploy/gateway   # roll back one release
+minikube stop -p ideagate                                         # frees the RAM when not in use
+```
+
+Requests and limits are sized from `kubectl top` after a smoke test, plus headroom: all six pods
+together use about 210 MiB (gateway ~45-50 Mi, profiles ~70 Mi, verdict ~40 Mi, Postgres ~25 Mi,
+Redis and UI under 10 Mi each). Postgres is given more (192 Mi request) because the knowledge
+base (M6) will live in it; re-measure when M6 lands.
+
 Full start-up instructions for the whole system are added as the modules are built.
 
 ## Team

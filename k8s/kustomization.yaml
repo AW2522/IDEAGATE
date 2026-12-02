@@ -1,0 +1,13 @@
+# Apply everything:  kubectl apply -k k8s/
+# Image tags are set per release by scripts/k8s_deploy.sh (commit SHA, never only latest).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - app-config.yaml
+  - postgres.yaml
+  - redis.yaml
+  - profiles.yaml
+  - verdict.yaml
+  - gateway.yaml
+  - ui.yaml

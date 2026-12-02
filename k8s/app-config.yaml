@@ -1,0 +1,17 @@
+# Non-secret settings shared by the services. Secrets (passwords, JWT key, API keys)
+# live in the `app-secrets` Secret, created by scripts/k8s_secrets.sh from .env.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: idea-validator
+data:
+  REDIS_URL: redis://redis:6379/0
+  PROFILES_URL: http://profiles:8000
+  VERDICT_URL: http://verdict:8000
+  CORS_ORIGINS: http://localhost:8080
+  RATE_LIMIT_PER_MINUTE: "120"
+  AUTH_RATE_LIMIT_PER_MINUTE: "10"
+  CACHE_TTL_SECONDS: "86400"
+  JWT_TTL_MINUTES: "60"
+  PYTHONDONTWRITEBYTECODE: "1"

@@ -66,9 +66,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] `GET /runs/{id}/trace`
 
 ### First deployment
-- [ ] minikube with a NetworkPolicy-enforcing CNI (Calico)
-- [ ] Namespace `idea-validator`; Deployments and Services for the modules built so far
-- [ ] Postgres and Redis as StatefulSet/PVC; ConfigMaps and Secrets
+- [x] minikube with a NetworkPolicy-enforcing CNI (Calico) *(profile `ideagate`)*
+- [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M11)*
+- [x] Postgres and Redis as StatefulSet/PVC; ConfigMaps and Secrets *(Secret created from `.env` by `scripts/k8s_secrets.sh`)*
 - [ ] Jenkins in a container: build, tag by SHA, push, deploy, smoke test
 
 ## Phase 2: Knowledge
@@ -173,13 +173,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ### Kubernetes
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation
+- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets done)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
-- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top`
-- [ ] HorizontalPodAutoscaler on the gateway
+- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M11, Postgres, Redis)*
+- [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [ ] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod
 - [ ] Ingress as the single entry point
-- [ ] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated
+- [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
 
 ### Git workflow
 - [ ] One issue per task, linked to its pull request

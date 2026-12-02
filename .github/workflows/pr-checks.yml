@@ -1,6 +1,5 @@
 # Runs on every pull request. All jobs are required checks on main.
-# Jobs still to come as those parts are built: retrieval quality gate,
-# Kubernetes manifest validation.
+# Job still to come when the knowledge base is built: retrieval quality gate.
 name: pr-checks
 on:
   pull_request:
@@ -46,6 +45,17 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
+            | tar -xz kubeconform
+      - name: Render and validate Kubernetes manifests
+        run: kubectl kustomize k8s | ./kubeconform -strict -summary -
 
   docker:
     runs-on: ubuntu-latest
