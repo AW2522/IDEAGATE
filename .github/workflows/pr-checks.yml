@@ -1,6 +1,6 @@
 # Runs on every pull request. All jobs are required checks on main.
-# Jobs still to come as those parts are built: UI component tests,
-# retrieval quality gate, Kubernetes manifest validation.
+# Jobs still to come as those parts are built: retrieval quality gate,
+# Kubernetes manifest validation.
 name: pr-checks
 on:
   pull_request:
@@ -22,16 +22,36 @@ jobs:
           mypy libs/common/ideagate_common scripts
           services/verdict/verdict_engine
           services/profiles/profile_service
+          services/gateway/gateway_api
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
         run: pytest libs services
 
+  ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: services/ui }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: services/ui/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Component tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
   docker:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [verdict, profiles]
+        service: [verdict, profiles, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

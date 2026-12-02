@@ -43,14 +43,16 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Redis verdict cache; key includes profile, rubric, weights and engine versions; hits visible on `/metrics`
 - [x] Verified against real Postgres and Redis with `docker compose` (smoke test)
 
-### M1 Web UI and API Gateway
-- [ ] Gateway: the only entrance; JWT auth; forwards to internal services
-- [ ] API address set at runtime (no hard-coded `localhost` in images)
-- [ ] Rate limits and input validation
-- [ ] UI pages: login/register, profile, Validate, Discover, verdict card, history, compare
-- [ ] Live progress stream (SSE): running agent, tool calls, spend
-- [ ] Approval prompt for expensive steps
-- [ ] Component tests (UI) in CI
+### M1 Web UI and API Gateway *(PR #4)*
+- [x] Gateway: the only entrance; JWT auth (user id only from the token); forwards to M2
+- [x] API address set at runtime: gateway reads service URLs from env; UI nginx reads `GATEWAY_URL` at start
+- [x] Rate limits in Redis (shared by all replicas, `Retry-After`) and input validation
+- [x] Upstream failures hidden: unreachable service 503, upstream crash 502 with no internals
+- [x] UI pages: login/register, profile, ideas list and create
+- [ ] UI pages: Validate, Discover, verdict card, history, compare (need M3/M9)
+- [ ] Live progress stream (SSE): running agent, tool calls, spend (needs M3)
+- [ ] Approval prompt for expensive steps (needs M3)
+- [x] Component tests (UI) in CI; gateway contract tests against the real M2 code
 
 ### M3 Orchestrator
 - [ ] Discover and Validate as testable state machines
@@ -156,7 +158,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Lint and type checks
 - [x] Unit tests including the Verdict Engine
 - [x] Docker build and image scan (Trivy)
-- [ ] Component tests (UI)
+- [x] Component tests (UI)
 - [ ] Retrieval quality gate
 - [ ] Kubernetes manifest validation
 
