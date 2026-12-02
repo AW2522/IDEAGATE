@@ -18,7 +18,10 @@ jobs:
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: Type check
-        run: mypy libs/common/ideagate_common services/verdict/verdict_engine
+        run: >
+          mypy libs/common/ideagate_common scripts
+          services/verdict/verdict_engine
+          services/profiles/profile_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
@@ -28,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [verdict]
+        service: [verdict, profiles]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

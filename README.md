@@ -34,8 +34,22 @@ cp .env.example .env               # then fill in the values
 py -3.12 -m venv .venv
 .venv\Scripts\activate             # Windows (source .venv/bin/activate on Linux/macOS)
 pip install -r requirements-dev.txt
-pytest libs                        # run the tests
-docker compose up -d               # Postgres (pgvector) + Redis
+pytest libs services               # run all unit tests (no servers needed)
+docker compose up -d --build       # Postgres (pgvector), Redis and the services
+```
+
+Running services (local ports):
+
+| Module | URL | API docs |
+|---|---|---|
+| M2 Profile, Session and Cache | http://localhost:8002 | http://localhost:8002/docs |
+| M11 Verdict Engine | http://localhost:8011 | http://localhost:8011/docs |
+
+Smoke tests against running services:
+
+```bash
+python scripts/smoke_verdict.py http://localhost:8011
+python scripts/smoke_profiles.py http://localhost:8002
 ```
 
 Full start-up instructions for the whole system are added as the modules are built.
