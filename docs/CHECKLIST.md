@@ -17,7 +17,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] `docker-compose.yml` for local development (Postgres + pgvector, Redis, services)
 - [x] GitHub Actions workflow on every pull request *(main)*
 - [x] `main` protected by a ruleset: pull requests only, 1 approval, required checks, no bypass, no force-push or deletion
-- [ ] Jehangir added as collaborator (needs his exact GitHub username)
+- [ ] Jehangir added as collaborator: invited as `jehangirahmed871-create`, waiting for him to accept
 - [x] Laptop setup: Docker data, minikube, temp, pip/npm/Hugging Face caches on `D:`; WSL capped at 4 GB RAM
 - [ ] Both members can run `pytest` and `docker compose up` from the README
 

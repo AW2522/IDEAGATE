@@ -59,6 +59,6 @@ Full start-up instructions for the whole system are added as the modules are bui
 | Member | GitHub |
 |---|---|
 | Muhammad Abdul Wadood | @AW2522 |
-| Jehangir | (GitHub username to be added) |
+| Jehangir Ahmed | @jehangirahmed871-create |
 
 Progress against every requirement: [docs/CHECKLIST.md](docs/CHECKLIST.md).
