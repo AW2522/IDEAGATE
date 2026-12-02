@@ -166,7 +166,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
 - [x] Deploy to the test cluster, smoke test; a failure stops the pipeline *(`scripts/k8s_smoke.sh`)*
 - [ ] Nightly full evaluation compared with the stored baseline
-- [ ] SCM polling (webhooks cannot reach a laptop)
+- [x] SCM polling (webhooks cannot reach a laptop) *(every 5 min; run #3 was started by an SCM change)*
 
 ### Docker
 - [ ] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned
