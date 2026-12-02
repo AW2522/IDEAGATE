@@ -50,6 +50,8 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     strategy:
+      # One image failing must not cancel the others: each is a separate required check.
+      fail-fast: false
       matrix:
         service: [verdict, profiles, gateway, ui]
     steps:
