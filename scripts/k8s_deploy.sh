@@ -3,6 +3,8 @@
 # apply the manifests with that tag, and wait for each rollout to finish.
 #   Usage: scripts/k8s_deploy.sh            (tag = current commit)
 #          TAG=abc1234 scripts/k8s_deploy.sh
+#          SKIP_BUILD=1 TAG=abc1234 scripts/k8s_deploy.sh   (images already in the cluster;
+#                                                           used by the Jenkins pipeline)
 set -euo pipefail
 
 PROFILE="${MINIKUBE_PROFILE:-ideagate}"
@@ -12,12 +14,16 @@ TAG="${TAG:-$(git rev-parse --short=7 HEAD)}"
 SERVICES=(verdict profiles gateway ui)
 k() { kubectl --context "$CONTEXT" "$@"; }
 
-echo "== Building and loading images with tag $TAG"
-for s in "${SERVICES[@]}"; do
-  docker build -q -f "services/$s/Dockerfile" -t "ideagate-$s:$TAG" . >/dev/null
-  minikube -p "$PROFILE" image load "ideagate-$s:$TAG"
-  echo "   ideagate-$s:$TAG"
-done
+if [[ "${SKIP_BUILD:-0}" == "1" ]]; then
+  echo "== Skipping build: expecting images tagged $TAG to be in the cluster already"
+else
+  echo "== Building and loading images with tag $TAG"
+  for s in "${SERVICES[@]}"; do
+    docker build -q -f "services/$s/Dockerfile" -t "ideagate-$s:$TAG" . >/dev/null
+    minikube -p "$PROFILE" image load "ideagate-$s:$TAG"
+    echo "   ideagate-$s:$TAG"
+  done
+fi
 
 echo "== Applying manifests"
 # The verdict rules ConfigMap is generated from the single source file config/verdict.yaml.

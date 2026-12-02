@@ -1,0 +1,46 @@
+# Jenkins Configuration as Code: the whole Jenkins setup lives here, so a fresh container
+# comes up ready with no clicks in the web UI. Values in ${...} come from the environment
+# (ci/jenkins/docker-compose.yml and ci/jenkins/.env).
+jenkins:
+  systemMessage: "IdeaGate CI/CD. Configured as code in ci/jenkins/casc.yaml; edits in the UI are lost on restart."
+  numExecutors: 1
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:8090/"
+
+jobs:
+  - script: |
+      pipelineJob('ideagate-deploy') {
+        description('Build, push, deploy and smoke-test IdeaGate (Jenkinsfile in the repository).')
+        properties {
+          pipelineTriggers {
+            triggers {
+              // Webhooks cannot reach a laptop, so Jenkins polls GitHub every 5 minutes.
+              pollSCM { scmpoll_spec('H/5 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${IDEAGATE_REPO_URL}') }
+                branch('${IDEAGATE_BRANCH}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }

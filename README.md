@@ -23,6 +23,7 @@ Language models only produce **evidence-backed scores**. The verdict is always d
 | `jobs/` | Ingestion, fine-tuning and evaluation jobs |
 | `config/`, `rubrics/`, `eval/` | Verdict rules, versioned rubrics, labelled evaluation sets |
 | `k8s/` | Kubernetes manifests |
+| `ci/jenkins/`, `Jenkinsfile` | Jenkins container (configured as code) and the delivery pipeline |
 | `docs/` | Report, design decision records, AI-usage log |
 
 ## Local development
@@ -91,6 +92,26 @@ Requests and limits are sized from `kubectl top` after a smoke test, plus headro
 together use about 210 MiB (gateway ~45-50 Mi, profiles ~70 Mi, verdict ~40 Mi, Postgres ~25 Mi,
 Redis and UI under 10 Mi each). Postgres is given more (192 Mi request) because the knowledge
 base (M6) will live in it; re-measure when M6 lands.
+
+## Jenkins (delivery pipeline)
+
+GitHub Actions checks every pull request. Jenkins delivers: it polls GitHub every 5 minutes, then
+runs the [Jenkinsfile](Jenkinsfile): checkout, build images tagged with the commit SHA, push them
+to a local registry, load them into the cluster, deploy with `scripts/k8s_deploy.sh`, and smoke
+test with `scripts/k8s_smoke.sh`. Any failing stage stops the pipeline. Jenkins and the registry
+run in containers next to the `ideagate` cluster, and the job is set up as code
+([ci/jenkins/casc.yaml](ci/jenkins/casc.yaml)). See decision record 0004 for the design.
+
+```bash
+minikube start -p ideagate                        # the cluster must be running
+cp ci/jenkins/.env.example ci/jenkins/.env        # set JENKINS_ADMIN_PASSWORD (and the branch)
+bash ci/jenkins/make_kubeconfig.sh                # cluster credentials for Jenkins (git-ignored)
+docker compose -f ci/jenkins/docker-compose.yml up -d --build
+# open http://localhost:8090, log in as admin, run "ideagate-deploy" (later runs start on new commits)
+docker compose -f ci/jenkins/docker-compose.yml stop   # frees the RAM when not in use
+```
+
+The smoke test can also be run by hand against the cluster: `bash scripts/k8s_smoke.sh`.
 
 Full start-up instructions for the whole system are added as the modules are built.
 
