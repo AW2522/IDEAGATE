@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "description": "A citable piece of text retrieved from the knowledge base (M6).",
+  "properties": {
+    "evidence_id": {
+      "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "card_id": {
+      "title": "Card Id",
+      "type": "string"
+    },
+    "quote": {
+      "title": "Quote",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string"
+    },
+    "retrieved_at": {
+      "format": "date-time",
+      "title": "Retrieved At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "card_id",
+    "quote",
+    "source",
+    "url",
+    "retrieved_at"
+  ],
+  "title": "EvidenceItem",
+  "type": "object"
+}

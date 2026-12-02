@@ -1,0 +1,7 @@
+# Store text files with LF so scripts and Dockerfiles work in Linux containers and CI.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary

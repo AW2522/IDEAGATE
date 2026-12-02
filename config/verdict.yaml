@@ -1,0 +1,33 @@
+# Verdict Engine (M11) rules. Loaded from a ConfigMap on Kubernetes.
+# Starting values from Project Description Section 5.3. Tuned per Guide Section 10:
+# every change bumps `version` and must be followed by a re-run of the evaluation.
+version: w1
+
+thresholds:
+  T_go: 70
+  T_no: 50
+  floor: 1.5          # applies to the first five dimensions (not learning)
+
+min_confidence: 0.5   # below this the verdict is INSUFFICIENT_EVIDENCE
+
+evidence_gate:
+  min_sources: 3
+  min_platforms: 2
+
+duplicate_gate:
+  min_differentiation_to_pass: 3
+
+challenge:
+  penalty_per_objection: 0.5
+  max_penalty: 1.0
+  confidence_penalty: 0.1
+
+sensitivity:
+  weight_shift: 0.20    # each weight moved up and down by 20 percent
+  score_shift: 1.0      # least confident score moved by one point
+
+# Weights per goal; each row sums to 100.
+weights:
+  startup:        { demand_pain: 25, competition: 20, differentiation: 20, feasibility: 15, risk: 15, learning: 5 }
+  portfolio:      { demand_pain: 15, competition: 15, differentiation: 15, feasibility: 25, risk: 10, learning: 20 }
+  course_project: { demand_pain: 10, competition: 10, differentiation: 15, feasibility: 35, risk: 10, learning: 20 }

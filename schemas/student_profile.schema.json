@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "Compute": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "Compute",
+      "type": "string"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the verdict is personalised to (M2).",
+  "properties": {
+    "user_id": {
+      "title": "User Id",
+      "type": "string"
+    },
+    "skills": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "hours_per_week": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 80.0,
+      "title": "Hours Per Week",
+      "type": "number"
+    },
+    "weeks_available": {
+      "exclusiveMinimum": 0,
+      "maximum": 104,
+      "title": "Weeks Available",
+      "type": "integer"
+    },
+    "team_size": {
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Team Size",
+      "type": "integer"
+    },
+    "compute": {
+      "$ref": "#/$defs/Compute",
+      "default": "laptop"
+    },
+    "goal": {
+      "$ref": "#/$defs/Goal"
+    },
+    "interests": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Interests",
+      "type": "array"
+    }
+  },
+  "required": [
+    "user_id",
+    "hours_per_week",
+    "weeks_available",
+    "team_size",
+    "goal"
+  ],
+  "title": "StudentProfile",
+  "type": "object"
+}

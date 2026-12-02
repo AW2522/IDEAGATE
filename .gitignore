@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Node
+node_modules/
+coverage/
+
+# Secrets and local config (commit .env.example only)
+.env
+.env.*
+!.env.example
+*.pem
+kubeconfig*
+
+# Data and model artefacts (too large for git; see README)
+data/raw/
+data/snapshots/*.jsonl.gz
+models/
+*.gguf
+*.safetensors
+traces/*.jsonl
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Personal AI assistant instructions (kept local)
+CLAUDE.md

@@ -1,0 +1,25 @@
+# Runs on every pull request. All jobs are required checks on main.
+# More jobs (UI component tests, retrieval gate, docker build + scan,
+# manifest validation) are added as those parts are built.
+name: pr-checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Type check
+        run: mypy libs/common/ideagate_common
+      - name: Schema files up to date
+        run: python -m ideagate_common.export_schemas --check
+      - name: Unit tests
+        run: pytest libs
