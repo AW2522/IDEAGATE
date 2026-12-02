@@ -1,6 +1,6 @@
 # Runs on every pull request. All jobs are required checks on main.
-# More jobs (UI component tests, retrieval gate, docker build + scan,
-# manifest validation) are added as those parts are built.
+# Jobs still to come as those parts are built: UI component tests,
+# retrieval quality gate, Kubernetes manifest validation.
 name: pr-checks
 on:
   pull_request:
@@ -18,8 +18,30 @@ jobs:
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: Type check
-        run: mypy libs/common/ideagate_common
+        run: >
+          mypy libs/common/ideagate_common scripts
+          services/verdict/verdict_engine
+          services/profiles/profile_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
-      - name: Unit tests
-        run: pytest libs
+      - name: Unit tests (including the Verdict Engine)
+        run: pytest libs services
+
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [verdict, profiles]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image tagged with the commit SHA
+        run: >
+          docker build -f services/${{ matrix.service }}/Dockerfile
+          -t ideagate-${{ matrix.service }}:${{ github.sha }} .
+      - name: Scan image (fail on critical vulnerabilities)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ideagate-${{ matrix.service }}:${{ github.sha }}
+          exit-code: "1"
+          severity: CRITICAL
+          ignore-unfixed: true

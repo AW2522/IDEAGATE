@@ -1,5 +1,5 @@
 # Local development only. The deployment target is Kubernetes (k8s/).
-# Services are added here as each module is built.
+# Start everything:  docker compose up -d --build
 name: ideagate
 
 services:
@@ -24,6 +24,22 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
+
+  # M2: users, profiles, ideas, verdicts; verdict cache.
+  profiles:
+    build: { context: ., dockerfile: services/profiles/Dockerfile }
+    env_file: .env
+    # Apply migrations, then start. On Kubernetes migrations run in an init container.
+    command: sh -c "alembic upgrade head && uvicorn profile_service.main:app --host 0.0.0.0 --port 8000"
+    ports: ["8002:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # M11: verdict engine (no database).
+  verdict:
+    build: { context: ., dockerfile: services/verdict/Dockerfile }
+    ports: ["8011:8000"]
 
 volumes:
   pgdata:
