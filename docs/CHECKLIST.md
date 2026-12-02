@@ -69,7 +69,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] minikube with a NetworkPolicy-enforcing CNI (Calico) *(profile `ideagate`)*
 - [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M11)*
 - [x] Postgres and Redis as StatefulSet/PVC; ConfigMaps and Secrets *(Secret created from `.env` by `scripts/k8s_secrets.sh`)*
-- [ ] Jenkins in a container: build, tag by SHA, push, deploy, smoke test
+- [x] Jenkins in a container: build, tag by SHA, push, deploy, smoke test *(`ci/jenkins/`, `Jenkinsfile`; run #1 green, run #2 failed at push with later stages skipped)*
 
 ## Phase 2: Knowledge
 
@@ -163,8 +163,8 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] Kubernetes manifest validation
 
 ### Jenkins (after merge and nightly)
-- [ ] Checkout, build and tag by commit SHA, push to registry
-- [ ] Deploy to the test cluster, smoke test; a failure stops the pipeline
+- [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
+- [x] Deploy to the test cluster, smoke test; a failure stops the pipeline *(`scripts/k8s_smoke.sh`)*
 - [ ] Nightly full evaluation compared with the stored baseline
 - [ ] SCM polling (webhooks cannot reach a laptop)
 
