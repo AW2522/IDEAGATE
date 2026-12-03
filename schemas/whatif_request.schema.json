@@ -124,10 +124,6 @@
       "additionalProperties": false,
       "description": "What the verdict is personalised to (M2).",
       "properties": {
-        "user_id": {
-          "title": "User Id",
-          "type": "string"
-        },
         "skills": {
           "items": {
             "type": "string"
@@ -166,14 +162,18 @@
           },
           "title": "Interests",
           "type": "array"
+        },
+        "user_id": {
+          "title": "User Id",
+          "type": "string"
         }
       },
       "required": [
-        "user_id",
         "hours_per_week",
         "weeks_available",
         "team_size",
-        "goal"
+        "goal",
+        "user_id"
       ],
       "title": "StudentProfile",
       "type": "object"

@@ -43,7 +43,8 @@ def ready() -> dict[str, str]:
         config = get_config()
     except Exception as exc:  # any load/validation problem means not ready
         raise HTTPException(status_code=503, detail=f"config not loaded: {exc}") from exc
-    return {"status": "ready", "config_version": config.version}
+    # The orchestrator (M3) reads both versions to build the verdict cache key.
+    return {"status": "ready", "config_version": config.version, "engine_version": ENGINE_VERSION}
 
 
 @app.post("/verdict")
