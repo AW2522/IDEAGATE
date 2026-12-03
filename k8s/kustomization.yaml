@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - app-config.yaml
+  - network-policy.yaml
   - postgres.yaml
   - redis.yaml
   - profiles.yaml

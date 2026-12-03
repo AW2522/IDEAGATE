@@ -36,10 +36,16 @@ spec:
             httpGet: { path: /ready, port: 8000 }
             timeoutSeconds: 3
             periodSeconds: 5
+          # A slow start (2 CPUs shared by every pod) is not a crash: liveness checks
+          # begin only after /health has answered once, within 2 minutes.
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 24
           livenessProbe:
             httpGet: { path: /health, port: 8000 }
             timeoutSeconds: 3
-            initialDelaySeconds: 10
             periodSeconds: 15
           resources:
             requests: { cpu: 50m, memory: 80Mi }
@@ -60,3 +66,12 @@ spec:
       resource:
         name: cpu
         target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    # Add a pod only when CPU stays high for a minute: the burst of a pod (re)starting
+    # must not trigger scaling on this small node. Scale down slowly, one pod at a time.
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies: [{ type: Pods, value: 1, periodSeconds: 60 }]
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies: [{ type: Pods, value: 1, periodSeconds: 60 }]

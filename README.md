@@ -122,18 +122,30 @@ compose or run `bash scripts/k8s_secrets.sh` and restart the `tools` deployment.
 
 ## Kubernetes (minikube)
 
-A separate minikube profile `ideagate` with the Calico CNI (needed later for NetworkPolicy).
+A separate minikube profile `ideagate` with the Calico CNI, which enforces the NetworkPolicy.
 Everything runs in the namespace `idea-validator`; the manifests are in [k8s/](k8s/).
 
 ```bash
-minikube start -p ideagate --driver=docker --cni=calico --memory=3000 --cpus=2 \
+minikube start -p ideagate --driver=docker --cni=calico --memory=3000 --cpus=3 \
   --disk-size=15g --addons=metrics-server
 bash scripts/k8s_secrets.sh     # creates the app-secrets Secret from .env (never committed)
 bash scripts/k8s_deploy.sh      # builds images tagged with the commit SHA, loads and applies them
 
 kubectl --context ideagate -n idea-validator port-forward svc/ui 8081:8080
 python scripts/smoke_stack.py http://localhost:8081
+bash scripts/k8s_netpol_check.sh   # only M5 reaches the internet (also run by k8s_smoke.sh)
 ```
+
+**Network rules** ([k8s/network-policy.yaml](k8s/network-policy.yaml), ADR 0007): everything is
+denied unless allowed; our pods may talk to each other and to DNS; only `tools` (M5) may open
+HTTPS connections to the internet. The check proves it from inside the pods: `tools` reaches
+hn.algolia.com, `scouts` cannot, and `scouts` still reaches `tools`.
+
+**Laptop sizing.** WSL gets 4 of the 8 CPU threads (`processors=4` in `%USERPROFILE%\.wslconfig`)
+and 4 GB of RAM; minikube gets 3 CPUs and 3,000 MB, leaving one CPU for Docker itself. Run
+compose, minikube and Jenkins one at a time. Python services have a `startupProbe`, so a slow
+start on a busy node is not mistaken for a crash, and the gateway's autoscaler ignores
+start-up CPU bursts (it scales up only after a minute of high CPU).
 
 Useful checks:
 

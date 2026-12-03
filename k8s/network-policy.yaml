@@ -1,0 +1,62 @@
+# Network rules for the namespace (enforced by Calico; the default minikube network would
+# ignore them). Kubernetes adds up all policies that select a pod, so:
+#  1. default-deny:          nothing in or out, unless a rule below allows it;
+#  2. allow-namespace:       our pods may talk to each other (gateway -> M2, M3 -> M4, ...);
+#  3. allow-dns:             every pod may resolve names (CoreDNS in kube-system);
+#  4. tools-to-internet:     only M5 may open connections to the internet, HTTPS only,
+#                            and only to public addresses (not the node, the cluster or LAN).
+# kubectl port-forward and the kubelet's probes are not affected: they do not pass
+# through these rules. Checked by scripts/k8s_netpol_check.sh.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: idea-validator
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-namespace
+  namespace: idea-validator
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: {} }]
+  egress:
+    - to: [{ podSelector: {} }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: idea-validator
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tools-to-internet
+  namespace: idea-validator
+spec:
+  podSelector: { matchLabels: { app: tools } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - { protocol: TCP, port: 443 }
