@@ -48,7 +48,9 @@ Running services (local ports):
 | M1 Web UI | http://localhost:8080 | |
 | M1 API Gateway (the only public API) | http://localhost:8000 | http://localhost:8000/docs |
 | M2 Profile, Session and Cache (internal) | http://localhost:8002 | http://localhost:8002/docs |
+| M3 Orchestrator (internal) | http://localhost:8003 | http://localhost:8003/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
+| M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
 Smoke tests against running services:
 
@@ -63,6 +65,26 @@ UI development with hot reload (gateway from compose on port 8000):
 ```bash
 cd services/ui && npm ci && npm run dev    # http://localhost:5173
 ```
+
+## Runs: Validate and Discover (M3, traced by M13)
+
+A run is started through the gateway and continues in the background
+([ADR 0005](docs/decisions/0005-orchestrator-state-machines-and-tracing.md)):
+
+| Route (gateway, needs login) | What it does |
+|---|---|
+| `POST /runs/validate` `{idea_id, version, use_cache?, budget?}` | cache check → retrieve → 6 scorers in parallel → critic → verdict (M11), saved in M2 |
+| `POST /runs/discover` `{budget?}` | 3 scouts in parallel → niches → generated ideas saved in M2 |
+| `GET /runs/{id}` | state, budget used/limits, result or error |
+| `GET /runs/{id}/events` | live progress as Server-Sent Events |
+| `POST /runs/{id}/approval` `{approve}` | answer a run that stopped at its budget (`needs_approval`) |
+| `POST /runs/{id}/whatif`, `POST /runs/{id}/challenge` | re-run only the verdict (or critic + verdict) of a finished Validate run |
+| `GET /runs/{id}/trace` | every step of the run from M13 (agent, tool, tokens, cost, latency, retries, errors) |
+
+Until M4-M12 are built, the agents are deterministic **stubs**; their output is marked
+`model: stub@v0`, `rubrics: stub-r0`. The per-run budget comes from `RUN_MAX_*` in
+`k8s/app-config.yaml`; a request may lower it (`"budget": {"max_tokens": 500}`) to see the
+approval stop.
 
 ## Kubernetes (minikube)
 

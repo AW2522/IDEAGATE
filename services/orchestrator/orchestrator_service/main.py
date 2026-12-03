@@ -1,0 +1,260 @@
+"""HTTP API for M3 (internal; the gateway adds the user id from the login token).
+
+Starting a run answers 202 at once with the run id; the run continues in the background.
+Progress: GET /runs/{id} (a snapshot) or GET /runs/{id}/events (a live SSE stream).
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from typing import Annotated, Any
+
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response, status
+from fastapi.responses import StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
+from pydantic import Field, model_validator
+
+from ideagate_common.schemas import Dimension, Objection, Strict
+from ideagate_common.tracing import BudgetLimits
+
+from .agents import stub_agents
+from .clients import HttpServices, UpstreamError
+from .settings import get_settings
+from .workflows import Orchestrator, Run, RunConflict, RunNotFound
+
+RUNS_STARTED = Counter("ideagate_runs_started_total", "Runs started", ["workflow"])
+
+RUN_ID = r"^run_[a-f0-9]{12}$"
+RunId = Annotated[str, Path(pattern=RUN_ID)]
+UserId = Annotated[str, Query(min_length=1, max_length=32)]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+
+    def client(url: str) -> httpx.AsyncClient:
+        return httpx.AsyncClient(base_url=url, timeout=settings.upstream_timeout_seconds)
+
+    services = HttpServices(
+        client(settings.profiles_url), client(settings.verdict_url), client(settings.traces_url)
+    )
+    app.state.orchestrator = Orchestrator(services, stub_agents(), settings.orchestrator)
+    yield
+    await app.state.orchestrator.shutdown()
+    await services.aclose()
+
+
+app = FastAPI(title="IdeaGate M3 Orchestrator", version="0.1.0", lifespan=lifespan)
+
+
+def get_orchestrator(request: Request) -> Orchestrator:
+    orchestrator: Orchestrator = request.app.state.orchestrator
+    return orchestrator
+
+
+Orch = Annotated[Orchestrator, Depends(get_orchestrator)]
+
+
+# ----------------------------------------------------------------- bodies
+
+
+class BudgetIn(Strict):
+    """A user may lower the run budget (never raise it: going over needs approval)."""
+
+    max_steps: int | None = Field(default=None, ge=1)
+    max_tokens: int | None = Field(default=None, ge=1)
+    max_cost_usd: float | None = Field(default=None, ge=0)
+    max_pages: int | None = Field(default=None, ge=0)
+
+    def within(self, limits: BudgetLimits) -> BudgetLimits:
+        def lower(asked: float | None, limit: float) -> float:
+            return limit if asked is None else min(asked, limit)
+
+        return replace(
+            limits,
+            max_steps=int(lower(self.max_steps, limits.max_steps)),
+            max_tokens=int(lower(self.max_tokens, limits.max_tokens)),
+            max_cost_usd=lower(self.max_cost_usd, limits.max_cost_usd),
+            max_pages=int(lower(self.max_pages, limits.max_pages)),
+        )
+
+
+class ValidateIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    idea_id: str = Field(pattern=r"^idea_[a-f0-9]{12}$")
+    version: int = Field(ge=1, le=1000)
+    use_cache: bool = True
+    budget: BudgetIn | None = None
+
+
+class DiscoverIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    budget: BudgetIn | None = None
+
+
+class DecisionIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    approve: bool
+
+
+class WhatIfIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    score_changes: dict[Dimension, float] = Field(default_factory=dict)
+    estimated_hours: float | None = Field(default=None, ge=0)
+    remove_risk_blockers: bool = False
+
+    @model_validator(mode="after")
+    def one_change(self) -> WhatIfIn:
+        if any(not 0 <= v <= 5 for v in self.score_changes.values()):
+            raise ValueError("changed scores must be between 0 and 5")
+        if not (
+            self.score_changes or self.estimated_hours is not None or self.remove_risk_blockers
+        ):
+            raise ValueError("a what-if needs at least one change")
+        return self
+
+
+class ChallengeIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    objection: Objection
+
+
+# ----------------------------------------------------------------- helpers
+
+
+def _limits(budget: BudgetIn | None) -> BudgetLimits | None:
+    default = get_settings().orchestrator.limits
+    return budget.within(default) if budget else None
+
+
+def _upstream(exc: UpstreamError) -> HTTPException:
+    if exc.status == 404:
+        return HTTPException(status.HTTP_404_NOT_FOUND, f"{exc.service}: {exc.detail}")
+    if 400 <= exc.status < 500:
+        return HTTPException(exc.status, exc.detail)
+    return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"{exc.service} unavailable")
+
+
+def _get(orch: Orchestrator, run_id: str, user_id: str) -> Run:
+    try:
+        return orch.get(run_id, user_id)
+    except RunNotFound as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "run not found") from exc
+
+
+def _started(run: Run) -> dict[str, Any]:
+    RUNS_STARTED.labels(run.workflow.value).inc()
+    return run.snapshot()
+
+
+# ------------------------------------------------------------------ routes
+
+
+@app.post("/runs/validate", status_code=status.HTTP_202_ACCEPTED)
+async def validate(body: ValidateIn, orch: Orch) -> dict[str, Any]:
+    try:
+        run = await orch.start_validate(
+            body.user_id, body.idea_id, body.version, _limits(body.budget), body.use_cache
+        )
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    return _started(run)
+
+
+@app.post("/runs/discover", status_code=status.HTTP_202_ACCEPTED)
+async def discover(body: DiscoverIn, orch: Orch) -> dict[str, Any]:
+    try:
+        run = await orch.start_discover(body.user_id, _limits(body.budget))
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    return _started(run)
+
+
+@app.get("/runs/{run_id}")
+async def get_run(run_id: RunId, user_id: UserId, orch: Orch) -> dict[str, Any]:
+    return _get(orch, run_id, user_id).snapshot()
+
+
+@app.post("/runs/{run_id}/approval")
+async def approval(run_id: RunId, body: DecisionIn, orch: Orch) -> dict[str, Any]:
+    _get(orch, run_id, body.user_id)
+    try:
+        run = await orch.decide(run_id, body.user_id, body.approve)
+    except RunConflict as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    return run.snapshot()
+
+
+@app.post("/runs/{run_id}/whatif", status_code=status.HTTP_202_ACCEPTED)
+async def whatif(run_id: RunId, body: WhatIfIn, orch: Orch) -> dict[str, Any]:
+    _get(orch, run_id, body.user_id)
+    try:
+        run = await orch.start_whatif(
+            body.user_id,
+            run_id,
+            body.score_changes,
+            body.estimated_hours,
+            body.remove_risk_blockers,
+        )
+    except RunConflict as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    return _started(run)
+
+
+@app.post("/runs/{run_id}/challenge", status_code=status.HTTP_202_ACCEPTED)
+async def challenge(run_id: RunId, body: ChallengeIn, orch: Orch) -> dict[str, Any]:
+    _get(orch, run_id, body.user_id)
+    try:
+        run = await orch.start_challenge(body.user_id, run_id, body.objection)
+    except RunConflict as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    return _started(run)
+
+
+@app.get("/runs/{run_id}/events")
+async def events(run_id: RunId, user_id: UserId, orch: Orch) -> StreamingResponse:
+    """Server-Sent Events: every state change and agent step, until the run ends."""
+    run = _get(orch, run_id, user_id)
+
+    async def stream() -> AsyncIterator[str]:
+        async for event in run.follow():
+            if event is None:
+                yield ": keep-alive\n\n"
+            else:
+                yield f"id: {event['seq']}\nevent: {event['type']}\ndata: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    """Process is alive."""
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+async def ready(orch: Orch) -> dict[str, str]:
+    """Can serve now: the verdict engine answers (traces are best-effort)."""
+    try:
+        await orch.services.engine_versions()
+    except UpstreamError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    return {"status": "ready"}
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

@@ -11,7 +11,7 @@ PROFILE="${MINIKUBE_PROFILE:-ideagate}"
 CONTEXT="${KUBE_CONTEXT:-ideagate}"
 NS=idea-validator
 TAG="${TAG:-$(git rev-parse --short=7 HEAD)}"
-SERVICES=(verdict profiles gateway ui)
+SERVICES=(verdict profiles traces orchestrator gateway ui)
 k() { kubectl --context "$CONTEXT" "$@"; }
 
 if [[ "${SKIP_BUILD:-0}" == "1" ]]; then

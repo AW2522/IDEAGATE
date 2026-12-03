@@ -20,7 +20,7 @@ pipeline {
     // Container name of the minikube node (profile `ideagate`).
     CLUSTER_NODE = 'ideagate'
     KUBE_CONTEXT = 'ideagate'
-    SERVICES = 'verdict profiles gateway ui'
+    SERVICES = 'verdict profiles traces orchestrator gateway ui'
   }
 
   stages {
