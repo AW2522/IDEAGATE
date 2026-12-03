@@ -82,10 +82,9 @@ class IdeaCard(Strict):
     text: str = Field(description="Cleaned text used for embeddings")
 
 
-class StudentProfile(Strict):
-    """What the verdict is personalised to (M2)."""
+class ProfileFields(Strict):
+    """The profile a student edits. The gateway adds user_id from the login token."""
 
-    user_id: str
     skills: list[str] = Field(default_factory=list)
     hours_per_week: float = Field(gt=0, le=80)
     weeks_available: int = Field(gt=0, le=104)
@@ -93,6 +92,12 @@ class StudentProfile(Strict):
     compute: Compute = Compute.LAPTOP
     goal: Goal
     interests: list[str] = Field(default_factory=list)
+
+
+class StudentProfile(ProfileFields):
+    """What the verdict is personalised to (M2)."""
+
+    user_id: str
 
     @property
     def total_hours(self) -> float:
@@ -274,6 +279,7 @@ class TraceRecord(Strict):
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
     "student_profile": StudentProfile,
+    "profile_fields": ProfileFields,
     "evidence_item": EvidenceItem,
     "dimension_score": DimensionScore,
     "verdict_request": VerdictRequest,

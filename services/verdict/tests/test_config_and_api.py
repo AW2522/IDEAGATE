@@ -57,6 +57,7 @@ def test_health_and_ready() -> None:
     ready = client.get("/ready")
     assert ready.status_code == 200
     assert ready.json()["config_version"] == "w1"
+    assert ready.json()["engine_version"] == "m11@v1"
 
 
 def test_post_verdict_returns_a_verdict(make_request: MakeRequest) -> None:

@@ -31,6 +31,9 @@ models/
 *.safetensors
 traces/*.jsonl
 
+# Generated per deploy by scripts/k8s_deploy.sh
+.deploy/
+
 # Editors and OS
 .vscode/
 .idea/

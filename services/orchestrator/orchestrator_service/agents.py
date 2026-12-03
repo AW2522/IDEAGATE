@@ -1,0 +1,298 @@
+"""Agents the orchestrator runs, behind one small interface.
+
+The real agents (M4 scouts, M6 retrieval, M7 niche analysis, M8 generator, M9 scorers,
+M12 critic) do not exist yet. Until they do, deterministic stubs stand in for them:
+the same input always gives the same output, so workflows are testable and later
+replayable. Stub output is labelled (model "stub@v0", rubrics "stub-r0") so a stub
+verdict can never be mistaken for, or cached as, a real one.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Generic, TypeVar
+
+from ideagate_common.schemas import (
+    Dimension,
+    DimensionScore,
+    EvidenceItem,
+    Objection,
+    StudentProfile,
+)
+from ideagate_common.tracing import StepKind, Usage
+
+STUB_MODEL = "stub@v0"
+STUB_RUBRICS = "stub-r0"
+
+C = TypeVar("C")
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class AgentOutput(Generic[T]):
+    value: T
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+    pages: int = 0
+    model: str | None = None
+    summary: str = ""
+
+    def usage(self) -> Usage:
+        return Usage(
+            steps=1,
+            tokens=self.tokens_in + self.tokens_out,
+            cost_usd=self.cost_usd,
+            pages=self.pages,
+        )
+
+
+class Agent(ABC, Generic[C, T]):
+    """One unit of agent work. `estimate` is what one call is expected to cost; the
+    orchestrator checks it against the budget before the step starts."""
+
+    name: str
+    kind: StepKind = "llm_call"
+    tool: str | None = None
+    estimate: Usage = Usage(steps=1)
+
+    @abstractmethod
+    async def run(self, ctx: C) -> AgentOutput[T]: ...
+
+
+# ------------------------------------------------------------------ contexts
+
+
+@dataclass
+class ValidateContext:
+    profile: StudentProfile
+    idea_text: str
+    evidence: list[EvidenceItem] = field(default_factory=list)
+    challenge: Objection | None = None
+
+
+@dataclass(frozen=True)
+class Trend:
+    name: str
+    source: str
+    summary: str
+
+
+@dataclass(frozen=True)
+class IdeaDraft:
+    title: str
+    text: str
+
+
+@dataclass
+class DiscoverContext:
+    profile: StudentProfile
+    trends: list[Trend] = field(default_factory=list)
+    niches: list[str] = field(default_factory=list)
+
+
+def _seed(*parts: str) -> int:
+    """A stable number from text, so stubs are deterministic across runs and machines."""
+    digest = hashlib.sha256("|".join(parts).encode()).hexdigest()
+    return int(digest[:8], 16)
+
+
+# ------------------------------------------------------------ validate stubs
+
+STUB_SOURCES = ("hn", "github", "yc", "producthunt", "reddit")
+
+
+class StubRetriever(Agent[ValidateContext, list[EvidenceItem]]):
+    """Stands in for M6 hybrid retrieval."""
+
+    name = "retriever"
+    kind: StepKind = "tool_call"
+    tool: str | None = "kb.search"
+    estimate: Usage = Usage(steps=1, pages=8)
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[list[EvidenceItem]]:
+        seed = _seed(ctx.idea_text)
+        count = 3 + seed % 6
+        now = datetime.now(UTC)
+        items = []
+        for i in range(count):
+            source = STUB_SOURCES[(seed + i) % len(STUB_SOURCES)]
+            card = f"card_{seed:08x}x{i}"
+            items.append(
+                EvidenceItem(
+                    evidence_id=f"{card}#c1",
+                    card_id=card,
+                    quote=f"[stub] {source} discussion related to: {ctx.idea_text[:80]}",
+                    source=source,
+                    url=f"https://example.org/{source}/{card}",
+                    retrieved_at=now,
+                )
+            )
+        return AgentOutput(
+            value=items, pages=count, model=STUB_MODEL, summary=f"{count} evidence items"
+        )
+
+
+class StubScorer(Agent[ValidateContext, DimensionScore]):
+    """Stands in for one M9 scorer. Cites evidence, or abstains when there is none."""
+
+    kind: StepKind = "llm_call"
+    estimate: Usage = Usage(steps=1, tokens=900)
+
+    def __init__(self, dimension: Dimension) -> None:
+        self.dimension = dimension
+        self.name = f"scorer.{dimension.value}"
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[DimensionScore]:
+        tokens_in = 600 + len(ctx.idea_text) // 4
+        if not ctx.evidence:
+            score = DimensionScore(
+                dimension=self.dimension,
+                score=0,
+                confidence=0,
+                reason="no evidence retrieved",
+                rubric_version=STUB_RUBRICS,
+                model=STUB_MODEL,
+                abstained=True,
+            )
+            return AgentOutput(score, tokens_in, 20, model=STUB_MODEL, summary="abstained")
+        seed = _seed(ctx.idea_text, self.dimension.value)
+        start = seed % len(ctx.evidence)
+        cited = [ctx.evidence[(start + k) % len(ctx.evidence)].evidence_id for k in range(2)]
+        score = DimensionScore(
+            dimension=self.dimension,
+            score=1.5 + (seed % 31) / 10,  # 1.5 .. 4.5
+            confidence=round(0.6 + (seed % 31) / 100, 2),  # 0.60 .. 0.90
+            evidence_ids=sorted(set(cited)),
+            reason=f"[stub] {self.dimension.value} estimated from {len(cited)} sources",
+            rubric_version=STUB_RUBRICS,
+            model=STUB_MODEL,
+        )
+        return AgentOutput(
+            score, tokens_in, 120, model=STUB_MODEL, summary=f"score {score.score:.1f}"
+        )
+
+
+class StubEstimator(Agent[ValidateContext, float]):
+    """Stands in for the build-effort estimate (person-hours) used by the feasibility gate."""
+
+    name = "estimator"
+    estimate: Usage = Usage(steps=1, tokens=500)
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[float]:
+        hours = float(40 + _seed(ctx.idea_text, "effort") % 260)
+        return AgentOutput(hours, 400, 60, model=STUB_MODEL, summary=f"{hours:.0f} hours")
+
+
+class StubCritic(Agent[ValidateContext, list[Objection]]):
+    """Stands in for M12. A challenge is accepted only if every evidence id it cites was
+    actually retrieved for this idea: claims without evidence change nothing."""
+
+    name = "critic"
+    estimate: Usage = Usage(steps=1, tokens=700)
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[list[Objection]]:
+        if ctx.challenge is None:
+            return AgentOutput([], 500, 80, model=STUB_MODEL, summary="no objections")
+        known = {e.evidence_id for e in ctx.evidence}
+        if set(ctx.challenge.evidence_ids) <= known:
+            return AgentOutput(
+                [ctx.challenge], 600, 80, model=STUB_MODEL, summary="challenge accepted"
+            )
+        return AgentOutput(
+            [], 600, 80, model=STUB_MODEL, summary="challenge rejected: unknown evidence ids"
+        )
+
+
+# ------------------------------------------------------------ discover stubs
+
+
+class StubScout(Agent[DiscoverContext, list[Trend]]):
+    """Stands in for one M4 scout (one public source)."""
+
+    kind: StepKind = "tool_call"
+    estimate: Usage = Usage(steps=1, pages=3)
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+        self.name = f"scout.{source}"
+        self.tool = f"scout.{source}"
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[Trend]]:
+        topics = ctx.profile.interests or ctx.profile.skills or ["developer tools"]
+        trends = [
+            Trend(
+                name=f"{topic} {('assistant', 'tracker', 'marketplace')[i % 3]}",
+                source=self.source,
+                summary=f"[stub] rising {topic} projects on {self.source}",
+            )
+            for i, topic in enumerate(topics[:3])
+        ]
+        return AgentOutput(
+            trends, pages=len(trends), model=STUB_MODEL, summary=f"{len(trends)} trends"
+        )
+
+
+class StubNicheAnalyst(Agent[DiscoverContext, list[str]]):
+    """Stands in for M7: picks under-served niches from the trends."""
+
+    name = "niche_analyst"
+    estimate: Usage = Usage(steps=1, tokens=700)
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[str]]:
+        names = sorted({t.name for t in ctx.trends})
+        niches = [f"{name} for students" for name in names[:3]]
+        return AgentOutput(niches, 500, 100, model=STUB_MODEL, summary=f"{len(niches)} niches")
+
+
+class StubGenerator(Agent[DiscoverContext, list[IdeaDraft]]):
+    """Stands in for M8: turns niches into idea drafts sized to the profile."""
+
+    name = "generator"
+    estimate: Usage = Usage(steps=1, tokens=1200)
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[IdeaDraft]]:
+        skills = ", ".join(ctx.profile.skills) or "your skills"
+        drafts = [
+            IdeaDraft(
+                title=niche[:200].capitalize(),
+                text=(
+                    f"[stub] Build a {niche} using {skills}. "
+                    f"Scoped for {ctx.profile.team_size} people over "
+                    f"{ctx.profile.weeks_available} weeks."
+                ),
+            )
+            for niche in ctx.niches
+        ]
+        return AgentOutput(drafts, 800, 300, model=STUB_MODEL, summary=f"{len(drafts)} ideas")
+
+
+# ---------------------------------------------------------------- the set
+
+
+@dataclass
+class AgentSet:
+    """All agents the orchestrator uses. Tests and later modules swap single entries."""
+
+    retriever: Agent[ValidateContext, list[EvidenceItem]]
+    scorers: list[Agent[ValidateContext, DimensionScore]]
+    estimator: Agent[ValidateContext, float]
+    critic: Agent[ValidateContext, list[Objection]]
+    scouts: list[Agent[DiscoverContext, list[Trend]]]
+    niche_analyst: Agent[DiscoverContext, list[str]]
+    generator: Agent[DiscoverContext, list[IdeaDraft]]
+
+
+def stub_agents() -> AgentSet:
+    return AgentSet(
+        retriever=StubRetriever(),
+        scorers=[StubScorer(d) for d in Dimension],
+        estimator=StubEstimator(),
+        critic=StubCritic(),
+        scouts=[StubScout(s) for s in ("hn", "github", "yc")],
+        niche_analyst=StubNicheAnalyst(),
+        generator=StubGenerator(),
+    )

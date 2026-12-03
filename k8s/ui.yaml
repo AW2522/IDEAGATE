@@ -1,0 +1,45 @@
+# M1 Web UI (nginx, non-root). GATEWAY_URL is read when the container starts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  namespace: idea-validator
+  labels: { app: ui }
+spec:
+  selector: { app: ui }
+  ports: [{ name: http, port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: ui } }
+  template:
+    metadata: { labels: { app: ui } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 101 }
+      containers:
+        - name: ui
+          image: ideagate-ui:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: GATEWAY_URL, value: "http://gateway:8000" }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+          securityContext: { allowPrivilegeEscalation: false }
