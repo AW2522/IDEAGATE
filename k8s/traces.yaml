@@ -1,0 +1,64 @@
+# M13 Traces: JSON-lines files on a volume + the traces_index table in Postgres.
+# The volume is ReadWriteOnce and the files have a single writer, so a new pod starts
+# only after the old one stopped (Recreate). The index table comes from M2's migration;
+# until it exists /ready fails and the pod gets no traffic.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traces
+  namespace: idea-validator
+  labels: { app: traces }
+spec:
+  selector: { app: traces }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: traces-data
+  namespace: idea-validator
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traces
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: traces } }
+  template:
+    metadata: { labels: { app: traces } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
+      containers:
+        - name: traces
+          image: ideagate-traces:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: TRACE_DIR, value: /data/traces }
+          envFrom:
+            - configMapRef: { name: app-config }
+            - secretRef: { name: app-secrets }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }  # measured ~87 Mi after a smoke test
+            limits: { cpu: 500m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts: [{ name: data, mountPath: /data/traces }]
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: traces-data }

@@ -9,5 +9,7 @@ resources:
   - redis.yaml
   - profiles.yaml
   - verdict.yaml
+  - traces.yaml
+  - orchestrator.yaml
   - gateway.yaml
   - ui.yaml

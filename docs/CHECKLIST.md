@@ -50,26 +50,26 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Upstream failures hidden: unreachable service 503, upstream crash 502 with no internals
 - [x] UI pages: login/register, profile, ideas list and create
 - [ ] UI pages: Validate, Discover, verdict card, history, compare (need M3/M9)
-- [ ] Live progress stream (SSE): running agent, tool calls, spend (needs M3)
-- [ ] Approval prompt for expensive steps (needs M3)
+- [ ] Live progress stream (SSE): running agent, tool calls, spend *(backend done: `GET /api/runs/{id}/events` streams through nginx; UI page still to build)*
+- [ ] Approval prompt for expensive steps *(backend done: `POST /api/runs/{id}/approval`; UI still to build)*
 - [x] Component tests (UI) in CI; gateway contract tests against the real M2 code
 
-### M3 Orchestrator
-- [ ] Discover and Validate as testable state machines
-- [ ] Parallel agents, retries and timeouts
-- [ ] Stop at budget and ask the user
-- [ ] Re-run only what changed (what-if, challenge)
-- [ ] Every decision traced
+### M3 Orchestrator *(stub agents until M4-M12 exist; ADR 0005)*
+- [x] Discover and Validate as testable state machines *(pure `transition()`, `test_states.py`)*
+- [x] Parallel agents, retries and timeouts *(6 scorers + estimator, 3 scouts; timeout, 2 retries with backoff; failed scorer abstains)*
+- [x] Stop at budget and ask the user *(`needs_approval` before the step; approve/reject via `/runs/{id}/approval`; verified on compose)*
+- [x] Re-run only what changed (what-if, challenge) *(what-if runs only M11; challenge only critic + M11; cache hit runs no agent)*
+- [x] Every decision traced *(each state transition, agent attempt and service call is a trace step)*
 
 ### M13 AgenticOps (first part)
-- [ ] Trace record for every step under one run id (JSON lines + index in Postgres)
-- [ ] `GET /runs/{id}/trace`
+- [x] Trace record for every step under one run id (JSON lines + index in Postgres) *(verified on compose: files on the volume, rows in `traces_index`)*
+- [x] `GET /runs/{id}/trace` *(through the gateway; owner only)*
 
 ### First deployment
 - [x] minikube with a NetworkPolicy-enforcing CNI (Calico) *(profile `ideagate`)*
-- [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M11)*
+- [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M3, M11, M13; M13 with a PVC)*
 - [x] Postgres and Redis as StatefulSet/PVC; ConfigMaps and Secrets *(Secret created from `.env` by `scripts/k8s_secrets.sh`)*
-- [ ] Jenkins in a container: build, tag by SHA, push, deploy, smoke test
+- [x] Jenkins in a container: build, tag by SHA, push, deploy, smoke test *(`ci/jenkins/`, `Jenkinsfile`; run #1 green, run #2 failed at push with later stages skipped)*
 
 ## Phase 2: Knowledge
 
@@ -142,7 +142,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ## Phase 5: AgenticOps and tuning
 
-- [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer)
+- [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
 - [ ] Prompt and rubric registry; every verdict records versions
 - [ ] Replay command re-runs a stored run with recorded tool results
 - [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins
@@ -160,13 +160,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Docker build and image scan (Trivy)
 - [x] Component tests (UI)
 - [ ] Retrieval quality gate
-- [ ] Kubernetes manifest validation
+- [x] Kubernetes manifest validation *(kubeconform `manifests` job, green on PR #6)*
 
 ### Jenkins (after merge and nightly)
-- [ ] Checkout, build and tag by commit SHA, push to registry
-- [ ] Deploy to the test cluster, smoke test; a failure stops the pipeline
+- [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
+- [x] Deploy to the test cluster, smoke test; a failure stops the pipeline *(`scripts/k8s_smoke.sh`)*
 - [ ] Nightly full evaluation compared with the stored baseline
-- [ ] SCM polling (webhooks cannot reach a laptop)
+- [x] SCM polling (webhooks cannot reach a laptop) *(every 5 min; run #3 was started by an SCM change)*
 
 ### Docker
 - [ ] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned
@@ -175,7 +175,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
 - [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets done)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
-- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M11, Postgres, Redis)*
+- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M11, M13, Postgres, Redis)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [ ] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod
 - [ ] Ingress as the single entry point
