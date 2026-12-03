@@ -1,0 +1,47 @@
+# M3 Orchestrator. Runs live in this process's memory while they execute (their durable
+# record is the trace in M13), so it runs as exactly one replica: no HPA. See ADR 0005.
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+  labels: { app: orchestrator }
+spec:
+  selector: { app: orchestrator }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: orchestrator } }
+  template:
+    metadata: { labels: { app: orchestrator } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: orchestrator
+          image: ideagate-orchestrator:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }

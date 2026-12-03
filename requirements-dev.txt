@@ -3,6 +3,8 @@
 -r services/verdict/requirements.txt
 -r services/profiles/requirements.txt
 -r services/gateway/requirements.txt
+-r services/traces/requirements.txt
+-r services/orchestrator/requirements.txt
 pytest==8.3.4
 httpx==0.28.1
 fakeredis==2.26.2

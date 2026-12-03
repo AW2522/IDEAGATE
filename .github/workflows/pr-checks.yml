@@ -1,6 +1,5 @@
 # Runs on every pull request. All jobs are required checks on main.
-# Jobs still to come as those parts are built: retrieval quality gate,
-# Kubernetes manifest validation.
+# Job still to come when the knowledge base is built: retrieval quality gate.
 name: pr-checks
 on:
   pull_request:
@@ -23,6 +22,8 @@ jobs:
           services/verdict/verdict_engine
           services/profiles/profile_service
           services/gateway/gateway_api
+          services/traces/trace_service
+          services/orchestrator/orchestrator_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
@@ -47,13 +48,24 @@ jobs:
       - name: Production build
         run: npm run build
 
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
+            | tar -xz kubeconform
+      - name: Render and validate Kubernetes manifests
+        run: kubectl kustomize k8s | ./kubeconform -strict -summary -
+
   docker:
     runs-on: ubuntu-latest
     strategy:
       # One image failing must not cancel the others: each is a separate required check.
       fail-fast: false
       matrix:
-        service: [verdict, profiles, gateway, ui]
+        service: [verdict, profiles, traces, orchestrator, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

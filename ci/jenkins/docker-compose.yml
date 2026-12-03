@@ -1,0 +1,53 @@
+# Jenkins and an image registry, in containers, next to the minikube cluster.
+#   One-time:  cp ci/jenkins/.env.example ci/jenkins/.env   (then set the password)
+#              bash ci/jenkins/make_kubeconfig.sh
+#   Start:     docker compose -f ci/jenkins/docker-compose.yml up -d --build
+#   Open:      http://localhost:8090  (user admin)
+# Needs the `ideagate` minikube cluster running: Jenkins joins its Docker network.
+name: ideagate-ci
+
+services:
+  jenkins:
+    build:
+      context: .
+      args:
+        # Set JENKINS_PLUGIN_MIRROR in ci/jenkins/.env when jenkins.io is unreachable, e.g.
+        # https://ftp-chi.osuosl.org/pub/jenkins
+        PLUGIN_MIRROR: ${JENKINS_PLUGIN_MIRROR:-https://updates.jenkins.io/download}
+    image: ideagate-jenkins:local
+    ports: ["127.0.0.1:8090:8080"]
+    environment:
+      # Small heap: the laptop's Docker VM has 4 GB and minikube already uses about 3 GB.
+      JAVA_OPTS: "-Xmx384m -Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc.yaml
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set it in ci/jenkins/.env}
+      IDEAGATE_REPO_URL: ${IDEAGATE_REPO_URL:-https://github.com/AW2522/IDEAGATE.git}
+      IDEAGATE_BRANCH: ${IDEAGATE_BRANCH:-main}
+      KUBECONFIG: /run/secrets/kubeconfig
+    # The Docker socket is owned by root:root (mode 660); group 0 lets the jenkins user use it.
+    # Access to the socket is equivalent to root on the Docker VM: local CI only.
+    group_add: ["0"]
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./kubeconfig:/run/secrets/kubeconfig:ro
+    networks: [default, minikube]
+    mem_limit: 900m
+    restart: unless-stopped
+
+  registry:
+    image: registry:3.1.2
+    # The host's Docker daemon pushes here (localhost:5001); plain HTTP is allowed for localhost.
+    ports: ["127.0.0.1:5001:5000"]
+    volumes: [registry_data:/var/lib/registry]
+    mem_limit: 128m
+    restart: unless-stopped
+
+networks:
+  minikube:
+    external: true
+    name: ideagate
+
+volumes:
+  jenkins_home:
+  registry_data:

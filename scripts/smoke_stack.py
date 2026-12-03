@@ -1,7 +1,8 @@
 """End-to-end smoke test through the UI's nginx, exactly as a browser uses the system.
 
 Usage:  python scripts/smoke_stack.py http://localhost:8080
-Path: browser -> ui (nginx) -> /api -> gateway (M1) -> profiles (M2) -> Postgres/Redis.
+Path: browser -> ui (nginx) -> /api -> gateway (M1) -> profiles (M2) -> Postgres/Redis,
+and for runs: gateway -> orchestrator (M3) -> M2, verdict engine (M11), traces (M13).
 """
 
 from __future__ import annotations
@@ -51,6 +52,18 @@ def wait_ready(base: str, seconds: int = 90) -> None:
         time.sleep(2)
 
 
+def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
+    wanted = set(states) | {"done", "failed", "cancelled"}
+    deadline = time.monotonic() + 60
+    while True:
+        code, run = call(f"{api}/runs/{run_id}", token=token)
+        if code == 200 and run["state"] in wanted:
+            return run
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"run {run_id} stuck: {run}")
+        time.sleep(0.5)
+
+
 def main(base: str) -> int:
     wait_ready(base)
     api = f"{base}/api"
@@ -86,6 +99,23 @@ def main(base: str) -> int:
     expect("create idea", code == 201, body.get("id"))
     code, body = call(f"{api}/ideas", token=token)
     expect("list ideas", code == 200 and len(body) == 1, f"{len(body)} idea(s)")
+    idea_id = body[0]["id"]
+
+    # M3 + M11 + M13: a Validate run that first stops at a small budget for approval.
+    start = {"idea_id": idea_id, "version": 1, "budget": {"max_tokens": 500}}
+    code, run = call(f"{api}/runs/validate", "POST", start, token)
+    expect("start validate run", code == 202, run.get("run_id"))
+    run = wait_run(api, run["run_id"], token, "needs_approval")
+    expect("run stops at budget", run["state"] == "needs_approval", run["pause_reason"])
+    code, _ = call(f"{api}/runs/{run['run_id']}/approval", "POST", {"approve": True}, token)
+    expect("approve more budget", code == 200, code)
+    run = wait_run(api, run["run_id"], token)
+    verdict = (run.get("result") or {}).get("verdict", {})
+    expect("run finished with a verdict", run["state"] == "done", verdict.get("verdict"))
+    code, body = call(f"{api}/ideas/{idea_id}/versions/1/verdict", token=token)
+    expect("verdict saved", code == 200 and body["run_id"] == run["run_id"], code)
+    code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
+    expect("trace stored", code == 200 and len(trace["steps"]) > 10, f"{len(trace['steps'])} steps")
 
     print("END-TO-END SMOKE TEST PASSED")
     return 0

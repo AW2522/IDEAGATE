@@ -1,0 +1,47 @@
+"""Orchestrator settings from environment variables (the `app-config` ConfigMap on k8s)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+
+from ideagate_common.tracing import BudgetLimits
+
+from .runner import RetryPolicy
+from .workflows import OrchestratorSettings
+
+
+@dataclass(frozen=True)
+class Settings:
+    profiles_url: str
+    verdict_url: str
+    traces_url: str
+    upstream_timeout_seconds: float
+    orchestrator: OrchestratorSettings
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    env = os.environ.get
+    return Settings(
+        profiles_url=env("PROFILES_URL", "http://profiles:8000"),
+        verdict_url=env("VERDICT_URL", "http://verdict:8000"),
+        traces_url=env("TRACES_URL", "http://traces:8000"),
+        upstream_timeout_seconds=float(env("UPSTREAM_TIMEOUT_SECONDS", "10")),
+        orchestrator=OrchestratorSettings(
+            # Per-run budget; a user may ask for less, and must approve going over it.
+            limits=BudgetLimits(
+                max_steps=int(env("RUN_MAX_STEPS", "40")),
+                max_tokens=int(env("RUN_MAX_TOKENS", "20000")),
+                max_cost_usd=float(env("RUN_MAX_COST_USD", "0.50")),
+                max_pages=int(env("RUN_MAX_PAGES", "40")),
+            ),
+            policy=RetryPolicy(
+                timeout_s=float(env("AGENT_TIMEOUT_SECONDS", "30")),
+                retries=int(env("AGENT_RETRIES", "2")),
+                backoff_s=float(env("AGENT_BACKOFF_SECONDS", "0.5")),
+            ),
+            approval_timeout_s=float(env("APPROVAL_TIMEOUT_SECONDS", "3600")),
+        ),
+    )

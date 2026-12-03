@@ -4,14 +4,17 @@
 
 FROM python:3.12.16-slim-trixie AS build
 WORKDIR /app
-COPY services/profiles/requirements.txt .
-COPY libs/common /libs/common
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt /libs/common
+# Exact versions with sha256 hashes (scripts/lock_requirements.sh). Wheels only:
+# no package's setup script runs, and a tampered or unexpected package fails the build.
+COPY services/profiles/requirements.lock .
+RUN pip install --no-cache-dir --prefix=/install --only-binary :all: --require-hashes \
+    -r requirements.lock
 
 FROM python:3.12.16-slim-trixie
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
 COPY --from=build /install /usr/local
+COPY libs/common/ideagate_common ./ideagate_common
 COPY services/profiles/profile_service ./profile_service
 COPY services/profiles/alembic.ini ./alembic.ini
 COPY services/profiles/migrations ./migrations

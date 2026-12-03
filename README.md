@@ -23,6 +23,7 @@ Language models only produce **evidence-backed scores**. The verdict is always d
 | `jobs/` | Ingestion, fine-tuning and evaluation jobs |
 | `config/`, `rubrics/`, `eval/` | Verdict rules, versioned rubrics, labelled evaluation sets |
 | `k8s/` | Kubernetes manifests |
+| `ci/jenkins/`, `Jenkinsfile` | Jenkins container (configured as code) and the delivery pipeline |
 | `docs/` | Report, design decision records, AI-usage log |
 
 ## Local development
@@ -40,6 +41,12 @@ docker compose up -d --build       # Postgres (pgvector), Redis and the services
 
 Then open **http://localhost:8080**, sign up and save a profile.
 
+**Dependencies:** each Python service lists its direct dependencies in `requirements.txt`
+(exact versions). Its image installs from `requirements.lock`, which pins every package with
+sha256 hashes; the build accepts only those exact wheels (`--require-hashes --only-binary :all:`).
+After changing a `requirements.txt`, regenerate the locks (runs in a Linux container):
+`bash scripts/lock_requirements.sh`.
+
 Running services (local ports):
 
 | Module | URL | API docs |
@@ -47,7 +54,9 @@ Running services (local ports):
 | M1 Web UI | http://localhost:8080 | |
 | M1 API Gateway (the only public API) | http://localhost:8000 | http://localhost:8000/docs |
 | M2 Profile, Session and Cache (internal) | http://localhost:8002 | http://localhost:8002/docs |
+| M3 Orchestrator (internal) | http://localhost:8003 | http://localhost:8003/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
+| M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
 Smoke tests against running services:
 
@@ -62,6 +71,75 @@ UI development with hot reload (gateway from compose on port 8000):
 ```bash
 cd services/ui && npm ci && npm run dev    # http://localhost:5173
 ```
+
+## Runs: Validate and Discover (M3, traced by M13)
+
+A run is started through the gateway and continues in the background
+([ADR 0005](docs/decisions/0005-orchestrator-state-machines-and-tracing.md)):
+
+| Route (gateway, needs login) | What it does |
+|---|---|
+| `POST /runs/validate` `{idea_id, version, use_cache?, budget?}` | cache check → retrieve → 6 scorers in parallel → critic → verdict (M11), saved in M2 |
+| `POST /runs/discover` `{budget?}` | 3 scouts in parallel → niches → generated ideas saved in M2 |
+| `GET /runs/{id}` | state, budget used/limits, result or error |
+| `GET /runs/{id}/events` | live progress as Server-Sent Events |
+| `POST /runs/{id}/approval` `{approve}` | answer a run that stopped at its budget (`needs_approval`) |
+| `POST /runs/{id}/whatif`, `POST /runs/{id}/challenge` | re-run only the verdict (or critic + verdict) of a finished Validate run |
+| `GET /runs/{id}/trace` | every step of the run from M13 (agent, tool, tokens, cost, latency, retries, errors) |
+
+Until M4-M12 are built, the agents are deterministic **stubs**; their output is marked
+`model: stub@v0`, `rubrics: stub-r0`. The per-run budget comes from `RUN_MAX_*` in
+`k8s/app-config.yaml`; a request may lower it (`"budget": {"max_tokens": 500}`) to see the
+approval stop.
+
+## Kubernetes (minikube)
+
+A separate minikube profile `ideagate` with the Calico CNI (needed later for NetworkPolicy).
+Everything runs in the namespace `idea-validator`; the manifests are in [k8s/](k8s/).
+
+```bash
+minikube start -p ideagate --driver=docker --cni=calico --memory=3000 --cpus=2 \
+  --disk-size=15g --addons=metrics-server
+bash scripts/k8s_secrets.sh     # creates the app-secrets Secret from .env (never committed)
+bash scripts/k8s_deploy.sh      # builds images tagged with the commit SHA, loads and applies them
+
+kubectl --context ideagate -n idea-validator port-forward svc/ui 8081:8080
+python scripts/smoke_stack.py http://localhost:8081
+```
+
+Useful checks:
+
+```bash
+kubectl --context ideagate -n idea-validator get pods,hpa
+kubectl --context ideagate -n idea-validator top pods             # measured usage
+kubectl --context ideagate -n idea-validator rollout undo deploy/gateway   # roll back one release
+minikube stop -p ideagate                                         # frees the RAM when not in use
+```
+
+Requests and limits are sized from `kubectl top` after a smoke test, plus headroom: all six pods
+together use about 210 MiB (gateway ~45-50 Mi, profiles ~70 Mi, verdict ~40 Mi, Postgres ~25 Mi,
+Redis and UI under 10 Mi each). Postgres is given more (192 Mi request) because the knowledge
+base (M6) will live in it; re-measure when M6 lands.
+
+## Jenkins (delivery pipeline)
+
+GitHub Actions checks every pull request. Jenkins delivers: it polls GitHub every 5 minutes, then
+runs the [Jenkinsfile](Jenkinsfile): checkout, build images tagged with the commit SHA, push them
+to a local registry, load them into the cluster, deploy with `scripts/k8s_deploy.sh`, and smoke
+test with `scripts/k8s_smoke.sh`. Any failing stage stops the pipeline. Jenkins and the registry
+run in containers next to the `ideagate` cluster, and the job is set up as code
+([ci/jenkins/casc.yaml](ci/jenkins/casc.yaml)). See decision record 0004 for the design.
+
+```bash
+minikube start -p ideagate                        # the cluster must be running
+cp ci/jenkins/.env.example ci/jenkins/.env        # set JENKINS_ADMIN_PASSWORD (and the branch)
+bash ci/jenkins/make_kubeconfig.sh                # cluster credentials for Jenkins (git-ignored)
+docker compose -f ci/jenkins/docker-compose.yml up -d --build
+# open http://localhost:8090, log in as admin, run "ideagate-deploy" (later runs start on new commits)
+docker compose -f ci/jenkins/docker-compose.yml stop   # frees the RAM when not in use
+```
+
+The smoke test can also be run by hand against the cluster: `bash scripts/k8s_smoke.sh`.
 
 Full start-up instructions for the whole system are added as the modules are built.
 
