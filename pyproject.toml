@@ -9,7 +9,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ideagate_common", "verdict_engine"]
+known-first-party = ["ideagate_common", "verdict_engine", "profile_service", "gateway_api", "trace_service", "orchestrator_service"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -20,4 +20,4 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 addopts = "-q"
 # Each service's package lives in its own folder; add one line per service.
-pythonpath = ["services/verdict"]
+pythonpath = ["services/verdict", "services/profiles", "services/gateway", "services/traces", "services/orchestrator"]
