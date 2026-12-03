@@ -17,6 +17,7 @@ class Settings:
     profiles_url: str
     verdict_url: str
     traces_url: str
+    scouts_url: str  # empty: Discover uses stub scouts (M4 not deployed)
     upstream_timeout_seconds: float
     orchestrator: OrchestratorSettings
 
@@ -28,6 +29,7 @@ def get_settings() -> Settings:
         profiles_url=env("PROFILES_URL", "http://profiles:8000"),
         verdict_url=env("VERDICT_URL", "http://verdict:8000"),
         traces_url=env("TRACES_URL", "http://traces:8000"),
+        scouts_url=env("SCOUTS_URL", ""),
         upstream_timeout_seconds=float(env("UPSTREAM_TIMEOUT_SECONDS", "10")),
         orchestrator=OrchestratorSettings(
             # Per-run budget; a user may ask for less, and must approve going over it.

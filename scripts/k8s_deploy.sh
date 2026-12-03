@@ -11,7 +11,7 @@ PROFILE="${MINIKUBE_PROFILE:-ideagate}"
 CONTEXT="${KUBE_CONTEXT:-ideagate}"
 NS=idea-validator
 TAG="${TAG:-$(git rev-parse --short=7 HEAD)}"
-SERVICES=(verdict profiles traces orchestrator gateway ui)
+SERVICES=(verdict profiles traces tools scouts orchestrator gateway ui)
 k() { kubectl --context "$CONTEXT" "$@"; }
 
 if [[ "${SKIP_BUILD:-0}" == "1" ]]; then
@@ -26,9 +26,14 @@ else
 fi
 
 echo "== Applying manifests"
-# The verdict rules ConfigMap is generated from the single source file config/verdict.yaml.
-k -n "$NS" create configmap verdict-rules --from-file=verdict.yaml=config/verdict.yaml \
-  --dry-run=client -o yaml | k apply -f - >/dev/null
+# Config ConfigMaps are generated from their single source files in config/.
+config_map() {
+  k -n "$NS" create configmap "$1" --from-file="$2=config/$2" \
+    --dry-run=client -o yaml | k apply -f - >/dev/null
+}
+config_map verdict-rules verdict.yaml
+config_map tools-config tools.yaml
+config_map scouts-config scouts.yaml
 
 # A throw-away overlay pins every image to this commit's tag (never only `latest`).
 OVERLAY=.deploy

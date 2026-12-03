@@ -275,6 +275,35 @@ class TraceRecord(Strict):
     ts: datetime
 
 
+# ---------------------------------------------------------- M4/M5 source items
+
+
+class Source(StrEnum):
+    HN = "hn"
+    GITHUB = "github"
+    YC = "yc"
+
+
+class SourceItem(Strict):
+    """One item found by a scout (M4) through the tool layer (M5), already sanitised.
+    Ingestion (M6i) turns these into IdeaCards."""
+
+    source: Source
+    external_id: str = Field(min_length=1, max_length=128, description="Id at the source")
+    title: str = Field(max_length=500)
+    summary: str = Field(default="", max_length=5000)
+    url: str = Field(max_length=2000)
+    published_at: datetime | None = None
+    tags: list[str] = Field(default_factory=list)
+    metrics: dict[str, float] = Field(
+        default_factory=dict, description="Source signals, e.g. points, stars, team_size"
+    )
+    fetched_at: datetime
+    injections_removed: int = Field(
+        default=0, ge=0, description="Instructions aimed at models removed by the sanitiser"
+    )
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -286,4 +315,5 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "whatif_request": WhatIfRequest,
     "verdict": Verdict,
     "trace_record": TraceRecord,
+    "source_item": SourceItem,
 }

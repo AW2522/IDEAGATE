@@ -1,0 +1,54 @@
+{
+ "hits": [
+  {
+   "objectID": "46649858",
+   "title": "Show HN: Feedback Required)StudyBuddy–an AI-powered study companion for students",
+   "url": "https://www.studybuddy.rest",
+   "author": "zaizz",
+   "points": 2,
+   "num_comments": 1,
+   "created_at": "2026-01-16T18:20:29Z",
+   "created_at_i": 1768587629,
+   "story_text": "*Show HN: StudyBuddy.rest – an AI-powered study companion for students (feedback welcome)*<p>Hi HN,<p>I’m building *StudyBuddy.rest*, an AI-powered study platform aimed at helping students study more effectively, especially during exams and last-minute prep.<p>The idea came from my own experience as a CS student struggling to organize notes, revise quickly, and stay consistent.<p>Current features include:<p>* AI-generated structured notes from topics or text\n* Note summarization into concise bullet points\n* Last-minute revision kits (overview, flashcards, MCQs, formulas, tips)\n* Q&amp;A from uploaded files or manual input with difficulty control\n* Weekly AI-generated study planner\n* Quizzes and basic progress tracking<p>Tech stack:<p>* Next.js (App Router)\n* PostgreSQL (Neon)\n* NextAuth\n* Deployed on Vercel (planning AWS later)<p>The product is still early and evolving, and I’m trying to validate:<p>* Whether this actually solves real problems for students\n* Which features are genuinely useful vs unnecessary\n* UX issues or missing workflows\n* Thoughts on pricing &#x2F; subscription expectations for a student-focused SaaS<p>I’d really appreciate any honest feedback, criticism, or ideas.\nWebsite: [<a href=\"https:&#x2F;&#x2F;studybuddy.rest\" rel=\"nofollow\">https:&#x2F;&#x2F;studybuddy.rest</a>](<a href=\"https:&#x2F;&#x2F;studybuddy.rest\" rel=\"nofollow\">https:&#x2F;&#x2F;studybuddy.rest</a>)<p>Thanks for taking a look!\n— Zaid",
+   "_tags": [
+    "story",
+    "author_zaizz",
+    "story_46649858",
+    "show_hn"
+   ]
+  },
+  {
+   "objectID": "46800044",
+   "title": "Show HN: StudyBuddy – an AI study assistant that just crossed 1k users",
+   "url": "https://www.studybuddy.rest/",
+   "author": "zaizz",
+   "points": 2,
+   "num_comments": 0,
+   "created_at": "2026-01-28T19:03:46Z",
+   "created_at_i": 1769627026,
+   "story_text": "Hi HN,<p>I built StudyBuddy, an AI-powered study assistant for students, and it recently crossed 1,000 users.<p>The goal is to reduce the chaos of studying by combining planning, revision, and AI help into one place.<p>Recent additions:<p>Live web search inside the AI chatbot (real-time info)<p>Integrated study planner dashboard<p>Managed study sessions for focused work (Premium)<p>There’s also a small ₹99&#x2F;month (~$1.20) premium plan, mainly to cover infrastructure costs.<p>I’d really appreciate:<p>Feedback on the product direction<p>Ideas on what would make this genuinely useful<p>Criticism on UX, features, or pricing<p>Thanks for reading, and happy to answer any questions.",
+   "_tags": [
+    "story",
+    "author_zaizz",
+    "story_46800044",
+    "show_hn"
+   ]
+  },
+  {
+   "objectID": "11181354",
+   "title": "Study Cal: Student Planner and Organizer",
+   "url": "http://studycal.com/",
+   "author": "Amorymeltzer",
+   "points": 2,
+   "num_comments": 0,
+   "created_at": "2016-02-26T13:59:13Z",
+   "created_at_i": 1456495153,
+   "story_text": null,
+   "_tags": [
+    "story",
+    "author_Amorymeltzer",
+    "story_11181354"
+   ]
+  }
+ ]
+}

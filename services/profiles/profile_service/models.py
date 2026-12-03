@@ -118,3 +118,22 @@ class Conversation(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     idea_id: Mapped[str] = mapped_column(ForeignKey("ideas.id"), index=True)
     turns: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, default=list)
+
+
+class RawItem(Base):
+    """One item a scout (M4) found on a public source, before ingestion (M6i) turns it
+    into idea cards. Unique per source and source id: re-scouting updates the row."""
+
+    __tablename__ = "raw_items"
+    __table_args__ = (UniqueConstraint("source", "external_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(16))  # hn | github | yc
+    external_id: Mapped[str] = mapped_column(String(128))
+    title: Mapped[str] = mapped_column(String(500))
+    url: Mapped[str] = mapped_column(String(2000))
+    payload: Mapped[dict[str, Any]] = mapped_column(JsonType)  # the whole SourceItem
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+    seen_count: Mapped[int] = mapped_column(Integer, default=1)
