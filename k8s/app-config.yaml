@@ -9,6 +9,16 @@ data:
   REDIS_URL: redis://redis:6379/0
   PROFILES_URL: http://profiles:8000
   VERDICT_URL: http://verdict:8000
+  ORCHESTRATOR_URL: http://orchestrator:8000
+  TRACES_URL: http://traces:8000
+  # Per-run budget (M3). Going over it pauses the run until the user approves.
+  RUN_MAX_STEPS: "40"
+  RUN_MAX_TOKENS: "20000"
+  RUN_MAX_COST_USD: "0.50"
+  RUN_MAX_PAGES: "40"
+  AGENT_TIMEOUT_SECONDS: "30"
+  AGENT_RETRIES: "2"
+  APPROVAL_TIMEOUT_SECONDS: "3600"
   CORS_ORIGINS: http://localhost:8080
   RATE_LIMIT_PER_MINUTE: "120"
   AUTH_RATE_LIMIT_PER_MINUTE: "10"
