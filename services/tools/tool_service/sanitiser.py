@@ -35,7 +35,7 @@ _PATTERNS = [
 _INJECTION = re.compile("|".join(f"(?:{p})" for p in _PATTERNS), re.IGNORECASE)
 
 # Zero-width and bidirectional control characters can hide text from human reviewers.
-_HIDDEN = re.compile("[​-‏‪-‮⁠-⁤﻿]")
+_HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
 _SPACES = re.compile(r"[ \t\r\f\v]+")
 _BLANK_LINES = re.compile(r"\n\s*\n+")
 
