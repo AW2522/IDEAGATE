@@ -64,7 +64,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -r requirements-dev.txt
+      # Only what the gate runs (M6 and M2's migrations), from the hash-locked files the
+      # images use: wheels only, no setup scripts, exact versions.
+      - name: Install the knowledge base and migration dependencies
+        run: >
+          pip install --only-binary :all: --require-hashes
+          -r services/kb/requirements.lock -r services/profiles/requirements.lock
       - name: Cache the models (pinned by commit and sha256 in fetch_models.py)
         uses: actions/cache@v4
         with:

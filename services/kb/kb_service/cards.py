@@ -251,7 +251,8 @@ _LANGUAGES = {
     "zig",
 }
 _HN_PREFIX = re.compile(r"^(show|launch|ask|tell)\s+hn\s*[:\-–—]\s*", re.I)
-_PRODUCT_SPLIT = re.compile(r"\s+[–—-]\s+|:\s+|\s+\||\s+\(|,\s+")
+# Titles have single spaces (see _product_name), so no repeated \s: linear time.
+_PRODUCT_SPLIT = re.compile(r" [–—-] |: | \|| \(|, ")
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _SPACES = re.compile(r"\s+")
 

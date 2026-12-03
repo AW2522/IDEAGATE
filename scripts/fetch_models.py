@@ -5,12 +5,16 @@ changed or tampered model fails the build instead of silently changing search re
 Used by the kb Dockerfile (models are baked into the image: pods never download), by CI's
 retrieval quality gate and by developers. Standard library only.
 
-    python scripts/fetch_models.py <directory>       downloads what is missing or wrong
+    python scripts/fetch_models.py <folder>      downloads what is missing or wrong
+
+<folder> is a plain folder name (letters, digits, ".", "_", "-"), created in the current
+directory: e.g. `.models` (CI, developers) or `models` run from `/` (the Dockerfile).
 """
 
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -67,7 +71,21 @@ def fetch(directory: Path) -> None:
             partial.replace(target)
 
 
+_FOLDER = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+
+def output_dir(folder: str) -> Path:
+    """Only a folder name in the current directory: no paths, no `..`."""
+    if not _FOLDER.fullmatch(folder) or set(folder) == {"."}:
+        raise SystemExit(f"not a plain folder name: {folder!r}")
+    base = Path.cwd().resolve()
+    target = (base / folder).resolve()
+    if target.parent != base:
+        raise SystemExit(f"not a plain folder name: {folder!r}")
+    return target
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    fetch(Path(sys.argv[1]))
+    fetch(output_dir(sys.argv[1]))

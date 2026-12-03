@@ -6,9 +6,10 @@
 # anything and works behind the NetworkPolicy.
 
 FROM python:3.12.16-slim-trixie AS models
-WORKDIR /src
-COPY scripts/fetch_models.py .
-RUN python fetch_models.py /models
+COPY scripts/fetch_models.py /src/fetch_models.py
+# The script writes only into a folder of the current directory: /models here.
+WORKDIR /
+RUN python /src/fetch_models.py models
 
 FROM python:3.12.16-slim-trixie AS build
 WORKDIR /app
