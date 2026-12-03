@@ -1,0 +1,313 @@
+{
+  "$defs": {
+    "Compute": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "Compute",
+      "type": "string"
+    },
+    "Dimension": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "description": "One scorer's output for one dimension (M9 using M10).",
+      "properties": {
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "score": {
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "rubric_version": {
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "abstained": {
+          "default": false,
+          "title": "Abstained",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dimension",
+        "score",
+        "confidence",
+        "rubric_version",
+        "model"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "Objection": {
+      "additionalProperties": false,
+      "description": "A Skeptic objection that the Critic (M12) accepted as evidence-backed.",
+      "properties": {
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "claim": {
+          "title": "Claim",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimension",
+        "claim",
+        "evidence_ids"
+      ],
+      "title": "Objection",
+      "type": "object"
+    },
+    "StudentProfile": {
+      "additionalProperties": false,
+      "description": "What the verdict is personalised to (M2).",
+      "properties": {
+        "user_id": {
+          "title": "User Id",
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "hours_per_week": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 80.0,
+          "title": "Hours Per Week",
+          "type": "number"
+        },
+        "weeks_available": {
+          "exclusiveMinimum": 0,
+          "maximum": 104,
+          "title": "Weeks Available",
+          "type": "integer"
+        },
+        "team_size": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Team Size",
+          "type": "integer"
+        },
+        "compute": {
+          "$ref": "#/$defs/Compute",
+          "default": "laptop"
+        },
+        "goal": {
+          "$ref": "#/$defs/Goal"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        }
+      },
+      "required": [
+        "user_id",
+        "hours_per_week",
+        "weeks_available",
+        "team_size",
+        "goal"
+      ],
+      "title": "StudentProfile",
+      "type": "object"
+    },
+    "VerdictRequest": {
+      "additionalProperties": false,
+      "description": "Everything the Verdict Engine (M11) needs. Produced by the Orchestrator (M3).",
+      "properties": {
+        "idea_id": {
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "profile": {
+          "$ref": "#/$defs/StudentProfile"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/$defs/DimensionScore"
+          },
+          "title": "Scores",
+          "type": "array"
+        },
+        "n_sources": {
+          "description": "Independent sources behind the evidence",
+          "minimum": 0,
+          "title": "N Sources",
+          "type": "integer"
+        },
+        "n_platforms": {
+          "description": "Distinct platforms behind the evidence",
+          "minimum": 0,
+          "title": "N Platforms",
+          "type": "integer"
+        },
+        "estimated_hours": {
+          "description": "Estimated build effort in person-hours",
+          "minimum": 0.0,
+          "title": "Estimated Hours",
+          "type": "number"
+        },
+        "risk_blockers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risk Blockers",
+          "type": "array"
+        },
+        "duplicate_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Existing product with the same core features for the same user",
+          "title": "Duplicate Of"
+        },
+        "accepted_objections": {
+          "items": {
+            "$ref": "#/$defs/Objection"
+          },
+          "title": "Accepted Objections",
+          "type": "array"
+        },
+        "rubrics_version": {
+          "default": "r1",
+          "title": "Rubrics Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea_id",
+        "run_id",
+        "profile",
+        "scores",
+        "n_sources",
+        "n_platforms",
+        "estimated_hours"
+      ],
+      "title": "VerdictRequest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Apply a hypothetical change to a verdict request and get the next version.",
+  "properties": {
+    "base": {
+      "$ref": "#/$defs/VerdictRequest"
+    },
+    "score_changes": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Dimension"
+      },
+      "title": "Score Changes",
+      "type": "object"
+    },
+    "estimated_hours": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Hours"
+    },
+    "remove_risk_blockers": {
+      "default": false,
+      "title": "Remove Risk Blockers",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "base"
+  ],
+  "title": "WhatIfRequest",
+  "type": "object"
+}

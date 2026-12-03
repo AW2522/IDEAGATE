@@ -135,6 +135,64 @@ class DimensionScore(Strict):
         return self
 
 
+# ------------------------------------------------------- verdict engine input
+
+
+class Objection(Strict):
+    """A Skeptic objection that the Critic (M12) accepted as evidence-backed."""
+
+    dimension: Dimension
+    claim: str
+    evidence_ids: list[str] = Field(min_length=1)
+
+
+class VerdictRequest(Strict):
+    """Everything the Verdict Engine (M11) needs. Produced by the Orchestrator (M3)."""
+
+    idea_id: str
+    version: int = Field(default=1, ge=1)
+    run_id: str
+    profile: StudentProfile
+    scores: list[DimensionScore]
+    n_sources: int = Field(ge=0, description="Independent sources behind the evidence")
+    n_platforms: int = Field(ge=0, description="Distinct platforms behind the evidence")
+    estimated_hours: float = Field(ge=0, description="Estimated build effort in person-hours")
+    risk_blockers: list[str] = Field(default_factory=list)
+    duplicate_of: str | None = Field(
+        default=None, description="Existing product with the same core features for the same user"
+    )
+    accepted_objections: list[Objection] = Field(default_factory=list)
+    rubrics_version: str = "r1"
+
+    @model_validator(mode="after")
+    def exactly_six_dimensions(self) -> VerdictRequest:
+        dims = [s.dimension for s in self.scores]
+        if sorted(dims) != sorted(Dimension):
+            raise ValueError("scores must contain each of the six dimensions exactly once")
+        return self
+
+
+class WhatIfRequest(Strict):
+    """Apply a hypothetical change to a verdict request and get the next version."""
+
+    base: VerdictRequest
+    score_changes: dict[Dimension, float] = Field(default_factory=dict)
+    estimated_hours: float | None = Field(default=None, ge=0)
+    remove_risk_blockers: bool = False
+
+    @model_validator(mode="after")
+    def valid_change(self) -> WhatIfRequest:
+        if any(not 0 <= v <= 5 for v in self.score_changes.values()):
+            raise ValueError("changed scores must be between 0 and 5")
+        if (
+            not self.score_changes
+            and self.estimated_hours is None
+            and not self.remove_risk_blockers
+        ):
+            raise ValueError("a what-if needs at least one change")
+        return self
+
+
 # ------------------------------------------------------------ 2.3 verdict, trace
 
 
@@ -218,6 +276,8 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "student_profile": StudentProfile,
     "evidence_item": EvidenceItem,
     "dimension_score": DimensionScore,
+    "verdict_request": VerdictRequest,
+    "whatif_request": WhatIfRequest,
     "verdict": Verdict,
     "trace_record": TraceRecord,
 }
