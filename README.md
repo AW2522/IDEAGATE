@@ -41,6 +41,12 @@ docker compose up -d --build       # Postgres (pgvector), Redis and the services
 
 Then open **http://localhost:8080**, sign up and save a profile.
 
+**Dependencies:** each Python service lists its direct dependencies in `requirements.txt`
+(exact versions). Its image installs from `requirements.lock`, which pins every package with
+sha256 hashes; the build accepts only those exact wheels (`--require-hashes --only-binary :all:`).
+After changing a `requirements.txt`, regenerate the locks (runs in a Linux container):
+`bash scripts/lock_requirements.sh`.
+
 Running services (local ports):
 
 | Module | URL | API docs |
