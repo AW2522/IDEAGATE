@@ -77,12 +77,12 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Connectors for each source; domain allow-list; per-domain rate limits *(hn, github, yc; Redis per-host minute window shared by replicas; ADR 0006)*
 - [x] robots.txt respected; clear User-Agent; cache; back-off on errors *(40 M5 tests; live run against the real APIs)*
 - [x] Sanitiser strips instructions aimed at models *(removed phrases counted in metrics and per item)*
-- [x] `POST /fetch`; the only module allowed to reach the internet *(by design; NetworkPolicy enforcement is a Phase 6 item)*
+- [x] `POST /fetch`; the only module allowed to reach the internet *(enforced by NetworkPolicy, ADR 0007)*
 
 ### M4 Scout agents
 - [x] At least 3 sources (Hacker News, GitHub, YC directory) *(live: 5,600 raw items: HN 1,905, GitHub 695, YC 3,000)*
 - [x] Scheduled (CronJob) and on demand; per-source failure handling *(3 CronJobs run on minikube: 5,595 items; failed query reported, rest kept, job exits 1)*
-- [x] Internet access only through M5 *(scouts only call M5's /connectors; NetworkPolicy in Phase 6)*
+- [x] Internet access only through M5 *(scouts only call M5's /connectors; NetworkPolicy blocks their own internet access)*
 
 ### M6i Ingestion jobs
 - [ ] Fetched pages become idea cards: dedupe, chunk, embed, index
@@ -175,9 +175,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
 - [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets and scout CronJobs done)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
-- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M11, M13, Postgres, Redis)*
+- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
-- [ ] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod
+- [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
 - [ ] Ingress as the single entry point
 - [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
 

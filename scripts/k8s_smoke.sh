@@ -41,4 +41,6 @@ echo "== Smoke test: browser path (ui -> gateway -> profiles -> Postgres/Redis)"
 "$PYTHON" scripts/smoke_stack.py "http://127.0.0.1:$UI_PORT"
 echo "== Smoke test: verdict engine"
 "$PYTHON" scripts/smoke_verdict.py "http://127.0.0.1:$VERDICT_PORT"
+echo "== Network policy: only M5 reaches the internet"
+bash scripts/k8s_netpol_check.sh
 echo "== Smoke tests passed"
