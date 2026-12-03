@@ -15,17 +15,17 @@ from typing import Any
 
 # Smoke tests only ever target this machine (compose ports or a kubectl port-forward).
 # The URL is rebuilt from fixed host names and a number, so no other address is reachable.
-LOCAL_HOSTS = {"localhost": "localhost", "127.0.0.1": "127.0.0.1"}
+LOCAL_HOSTS = {"localhost": "http://localhost", "127.0.0.1": "http://127.0.0.1"}
 
 
 def local_base(arg: str) -> str:
     parsed = urllib.parse.urlsplit(arg)
-    host = LOCAL_HOSTS.get(parsed.hostname or "")
-    if parsed.scheme != "http" or host is None or parsed.port is None:
+    origin = LOCAL_HOSTS.get(parsed.hostname or "")
+    if parsed.scheme != "http" or origin is None or parsed.port is None:
         raise SystemExit(
             f"expected http://localhost:<port> or http://127.0.0.1:<port>, got {arg!r}"
         )
-    return f"http://{host}:{int(parsed.port)}"
+    return f"{origin}:{int(parsed.port)}"
 
 
 # Worked example from Project Description 5.4: expected score 70.5, GO, BORDERLINE.
