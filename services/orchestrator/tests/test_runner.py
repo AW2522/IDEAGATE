@@ -52,8 +52,9 @@ def test_retry_until_success_and_trace_every_attempt() -> None:
 
 def test_gives_up_after_the_last_retry() -> None:
     tracer, sink, budget = tools()
+    call = call_agent(Flaky("a", 99), None, tracer=tracer, budget=budget, policy=FAST)
     with pytest.raises(AgentFailed, match="after 3 attempt"):
-        asyncio.run(call_agent(Flaky("a", 99), None, tracer=tracer, budget=budget, policy=FAST))
+        asyncio.run(call)
     assert len(sink.records) == 3
 
 
@@ -61,8 +62,9 @@ def test_timeout_counts_as_a_failure() -> None:
     tracer, sink, budget = tools()
     slow = Flaky("slow", failures=0, delay=1.0)
     policy = RetryPolicy(timeout_s=0.05, retries=0, backoff_s=0)
+    call = call_agent(slow, None, tracer=tracer, budget=budget, policy=policy)
     with pytest.raises(AgentFailed, match="timeout"):
-        asyncio.run(call_agent(slow, None, tracer=tracer, budget=budget, policy=policy))
+        asyncio.run(call)
     assert sink.records[0].error == "timeout after 0.05s"
 
 

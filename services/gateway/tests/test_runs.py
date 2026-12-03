@@ -56,7 +56,8 @@ def test_validate_through_the_gateway_and_read_the_trace(client: TestClient) -> 
     with client.stream("GET", f"/runs/{run['run_id']}/events", headers=headers) as stream:
         assert stream.status_code == 200
         text = "".join(stream.iter_text())
-    assert "event: state" in text and '"state": "done"' in text
+    assert "event: state" in text
+    assert '"state": "done"' in text
 
 
 def test_runs_and_traces_are_private(client: TestClient) -> None:

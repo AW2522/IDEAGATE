@@ -43,10 +43,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     services = HttpServices(
         client(settings.profiles_url), client(settings.verdict_url), client(settings.traces_url)
     )
-    app.state.orchestrator = Orchestrator(services, stub_agents(), settings.orchestrator)
-    yield
-    await app.state.orchestrator.shutdown()
-    await services.aclose()
+    orchestrator = Orchestrator(services, stub_agents(), settings.orchestrator)
+    app.state.orchestrator = orchestrator
+    try:
+        yield
+    finally:
+        orchestrator.shutdown()
+        await services.aclose()
 
 
 app = FastAPI(title="IdeaGate M3 Orchestrator", version="0.1.0", lifespan=lifespan)

@@ -47,9 +47,10 @@ def test_budget_reports_the_first_limit_that_would_be_exceeded() -> None:
     budget.charge(Usage(steps=1, tokens=900))
     assert budget.overrun(Usage(tokens=100)) is None  # exactly at the limit is allowed
     reason = budget.overrun(Usage(tokens=101))
-    assert reason is not None and reason.startswith("tokens")
+    assert reason is not None
+    assert reason.startswith("tokens")
     budget.charge(Usage(cost_usd=0.2))
-    assert budget.overrun() is not None and "cost_usd" in str(budget.overrun())
+    assert "cost_usd" in str(budget.overrun())
 
 
 def test_grant_more_adds_one_original_budget_each_time() -> None:

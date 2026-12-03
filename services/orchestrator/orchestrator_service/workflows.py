@@ -35,7 +35,14 @@ from ideagate_common.schemas import (
 )
 from ideagate_common.tracing import Budget, BudgetLimits, Tracer, Usage
 
-from .agents import STUB_RUBRICS, AgentSet, DiscoverContext, ValidateContext
+from .agents import (
+    STUB_RUBRICS,
+    Agent,
+    AgentOutput,
+    AgentSet,
+    DiscoverContext,
+    ValidateContext,
+)
 from .clients import Services, UpstreamError
 from .runner import AgentFailed, RetryPolicy, call_agent, call_parallel, plan
 from .states import TERMINAL, Event, RunState, Workflow, transition
@@ -213,9 +220,7 @@ class Orchestrator:
         remove_risk_blockers: bool,
     ) -> Run:
         """Re-run only the verdict step with changed inputs: no agent runs again."""
-        base = self._finished_validate(user_id, base_run_id)
-        assert base.request is not None  # checked by _finished_validate
-        base_request = base.request
+        base, base_request = self._finished_validate(user_id, base_run_id)
         run = await self._new_run(user_id, Workflow.WHATIF, None)
 
         async def deciding() -> Event:
@@ -234,9 +239,7 @@ class Orchestrator:
 
     async def start_challenge(self, user_id: str, base_run_id: str, objection: Objection) -> Run:
         """Re-run only the critic and the verdict, re-using evidence and scores."""
-        base = self._finished_validate(user_id, base_run_id)
-        assert base.request is not None
-        base_request = base.request
+        base, base_request = self._finished_validate(user_id, base_run_id)
         run = await self._new_run(user_id, Workflow.CHALLENGE, None)
         ctx = ValidateContext(
             profile=base_request.profile, idea_text="", evidence=base.evidence, challenge=objection
@@ -294,7 +297,7 @@ class Orchestrator:
         await asyncio.sleep(0)  # let the run react before answering
         return run
 
-    async def shutdown(self) -> None:
+    def shutdown(self) -> None:
         for run in self.runs.values():
             if run.task and not run.task.done():
                 run.task.cancel()
@@ -323,13 +326,14 @@ class Orchestrator:
         for run in finished[: max(0, len(self.runs) + 1 - self.settings.max_runs_kept)]:
             del self.runs[run.id]
 
-    def _finished_validate(self, user_id: str, run_id: str) -> Run:
+    def _finished_validate(self, user_id: str, run_id: str) -> tuple[Run, VerdictRequest]:
+        """A finished Validate run and the verdict request it stored, for a re-run."""
         base = self.get(run_id, user_id)
         if base.workflow is not Workflow.VALIDATE or base.state is not RunState.DONE:
             raise RunConflict("only a finished Validate run can be re-run")
         if base.request is None:
             raise RunConflict("this verdict came from the cache; validate with use_cache=false")
-        return base
+        return base, base.request
 
     def _launch(self, run: Run, steps: dict[RunState, tuple[Usage, StepFn]]) -> None:
         run.task = asyncio.create_task(self._drive(run, steps), name=run.id)
@@ -357,7 +361,8 @@ class Orchestrator:
             await self._move(run, Event.START)
             while run.state not in TERMINAL:
                 if run.state is RunState.NEEDS_APPROVAL:
-                    assert run.paused_step is not None
+                    if run.paused_step is None:
+                        raise RuntimeError("run waits for approval without a paused step")
                     await self._wait_for_approval(run, steps[run.paused_step][0])
                     continue
                 planned, step = steps[run.state]
@@ -490,15 +495,7 @@ class Orchestrator:
                     agents.estimator, ctx, tracer=run.tracer, budget=run.budget, policy=policy
                 ),
             )
-            scores: list[DimensionScore] = []
-            for agent, result in zip(agents.scorers, scored, strict=True):
-                if isinstance(result, AgentFailed):
-                    # M9 rule: a scorer that cannot back a score abstains.
-                    dimension = Dimension(agent.name.removeprefix("scorer."))
-                    scores.append(_abstained(dimension, result.error))
-                else:
-                    scores.append(result.value)
-            state["scores"] = scores
+            state["scores"] = _scores_or_abstain(agents.scorers, scored)
             state["hours"] = hours.value
             return Event.STEP_DONE
 
@@ -585,6 +582,21 @@ class Orchestrator:
             RunState.ANALYSING: (plan([agents.niche_analyst]), analysing),
             RunState.GENERATING: (plan([agents.generator]) + Usage(steps=3), generating),
         }
+
+
+def _scores_or_abstain(
+    scorers: list[Agent[ValidateContext, DimensionScore]],
+    results: list[AgentOutput[DimensionScore] | AgentFailed],
+) -> list[DimensionScore]:
+    """M9 rule: a scorer that cannot back a score abstains instead of guessing."""
+    scores: list[DimensionScore] = []
+    for agent, result in zip(scorers, results, strict=True):
+        if isinstance(result, AgentFailed):
+            dimension = Dimension(agent.name.removeprefix("scorer."))
+            scores.append(_abstained(dimension, result.error))
+        else:
+            scores.append(result.value)
+    return scores
 
 
 def _abstained(dimension: Dimension, error: str) -> DimensionScore:

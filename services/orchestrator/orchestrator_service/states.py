@@ -82,32 +82,36 @@ def transition(
 ) -> RunState:
     """The next state of a run. `paused_step` is the step that waits for approval."""
     steps = STEPS[workflow]
+    if state is RunState.CREATED and event is Event.START:
+        next_state: RunState | None = steps[0]
+    elif state is RunState.NEEDS_APPROVAL:
+        next_state = _after_approval(steps, event, paused_step)
+    elif state in steps:  # not terminal, and a step of this workflow
+        next_state = _after_step(steps, state, event)
+    else:
+        next_state = None
+    if next_state is None:
+        raise InvalidTransition(f"{workflow}: {event} is not allowed in {state}")
+    return next_state
 
-    def invalid() -> InvalidTransition:
-        return InvalidTransition(f"{workflow}: {event} is not allowed in {state}")
 
-    if state is RunState.CREATED:
-        if event is Event.START:
-            return steps[0]
-        raise invalid()
+def _after_approval(
+    steps: tuple[RunState, ...], event: Event, paused_step: RunState | None
+) -> RunState | None:
+    if event is Event.APPROVED and paused_step is not None and paused_step in steps:
+        return paused_step
+    if event is Event.REJECTED:
+        return RunState.CANCELLED
+    return None
 
-    if state is RunState.NEEDS_APPROVAL:
-        if event is Event.APPROVED and paused_step is not None and paused_step in steps:
-            return paused_step
-        if event is Event.REJECTED:
-            return RunState.CANCELLED
-        raise invalid()
 
-    if state not in steps:  # terminal, or a step of another workflow
-        raise invalid()
-
+def _after_step(steps: tuple[RunState, ...], state: RunState, event: Event) -> RunState | None:
     if event is Event.STEP_DONE:
         index = steps.index(state)
         return steps[index + 1] if index + 1 < len(steps) else RunState.DONE
-    if event is Event.CACHE_HIT and state is RunState.CHECKING_CACHE:
-        return RunState.DONE
-    if event is Event.STEP_FAILED:
-        return RunState.FAILED
-    if event is Event.BUDGET_EXCEEDED:
-        return RunState.NEEDS_APPROVAL
-    raise invalid()
+    if event is Event.CACHE_HIT:
+        return RunState.DONE if state is RunState.CHECKING_CACHE else None
+    return {
+        Event.STEP_FAILED: RunState.FAILED,
+        Event.BUDGET_EXCEEDED: RunState.NEEDS_APPROVAL,
+    }.get(event)

@@ -20,6 +20,7 @@ from .store import RUN_ID_PATTERN, RunExists, RunNotFound, TraceStore
 
 STEPS = Counter("ideagate_trace_steps_total", "Trace steps stored", ["agent", "kind"])
 
+RUN_NOT_FOUND = "run not found"
 RunId = Annotated[str, Path(pattern=RUN_ID_PATTERN)]
 RunStatus = Literal["running", "needs_approval", "done", "failed", "cancelled"]
 Workflow = Literal["validate", "discover", "whatif", "challenge"]
@@ -71,9 +72,9 @@ def _owned_run(store: TraceStore, run_id: str, user_id: str | None) -> RunSummar
     try:
         run = RunSummary.model_validate(store.get_run(run_id))
     except RunNotFound as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "run not found") from exc
+        raise HTTPException(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND) from exc
     if user_id is not None and run.user_id != user_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "run not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND)
     return run
 
 
@@ -91,7 +92,7 @@ def update_run(run_id: RunId, body: RunUpdate, store: Store) -> RunSummary:
     try:
         store.finish_run(run_id, body.status, body.latency_ms)
     except RunNotFound as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "run not found") from exc
+        raise HTTPException(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND) from exc
     return _owned_run(store, run_id, None)
 
 
@@ -102,7 +103,7 @@ def add_step(run_id: RunId, record: TraceRecord, store: Store) -> Response:
     try:
         store.append_step(record)
     except RunNotFound as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "run not found") from exc
+        raise HTTPException(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND) from exc
     STEPS.labels(record.agent, record.kind).inc()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
