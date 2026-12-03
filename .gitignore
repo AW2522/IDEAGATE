@@ -46,3 +46,6 @@ desktop.ini
 
 # Personal AI assistant instructions (kept local)
 CLAUDE.md
+
+# Jenkins update-center index downloaded for ci/jenkins/lock_plugins.py
+ci/jenkins/update-center*.json

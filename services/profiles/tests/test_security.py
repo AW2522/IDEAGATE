@@ -17,7 +17,9 @@ def test_password_round_trip() -> None:
 
 
 def test_same_password_gets_different_salts() -> None:
-    assert hash_password("same-password") != hash_password("same-password")
+    first = hash_password("same-password")
+    second = hash_password("same-password")
+    assert first != second  # a fresh random salt each time
 
 
 @pytest.mark.parametrize("stored", ["", "plain", "md5$aa$bb", "scrypt$zz$zz"])

@@ -22,9 +22,9 @@ def get_settings() -> Settings:
     if len(secret) < 16:
         raise RuntimeError("JWT_SECRET must be set to at least 16 characters")
     return Settings(
-        database_url=os.environ.get(
-            "DATABASE_URL", "postgresql+psycopg://ideagate:ideagate@localhost:5432/ideagate"
-        ),
+        # No default: a URL with a password must never live in the code. Checked when the
+        # database is first used (get_engine), so tests that replace the session need none.
+        database_url=os.environ.get("DATABASE_URL", ""),
         redis_url=os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
         jwt_secret=secret,
         jwt_ttl_minutes=int(os.environ.get("JWT_TTL_MINUTES", "60")),

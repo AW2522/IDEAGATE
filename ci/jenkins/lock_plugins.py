@@ -5,7 +5,7 @@ dependency, and writes one line per plugin: `name version sha256`. The Dockerfil
 exactly these files and checks each checksum, so image builds are repeatable.
 
 Usage (re-run after changing plugins.txt or the Jenkins version in the Dockerfile):
-    python ci/jenkins/lock_plugins.py <update-center.json path or URL>
+    python ci/jenkins/lock_plugins.py <update-center.json URL, or a file name in ci/jenkins/>
 Index for Jenkins 2.580.3:
     https://updates.jenkins.io/dynamic-stable-2.580.3/update-center.json
 """
@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -22,12 +23,22 @@ from typing import Any
 HERE = Path(__file__).parent
 
 
+INDEX_HOSTS = {"updates.jenkins.io", "archives.jenkins.io"}
+
+
 def load_index(source: str) -> dict[str, Any]:
-    if source.startswith(("http://", "https://")):
-        with urllib.request.urlopen(source, timeout=120) as resp:
+    """The update-center index: an https URL on a Jenkins update host, or the name of a
+    file saved in this folder (e.g. downloaded with curl when the network is slow)."""
+    parsed = urllib.parse.urlsplit(source)
+    if parsed.scheme:
+        if parsed.scheme != "https" or parsed.hostname not in INDEX_HOSTS:
+            raise SystemExit(f"index URL must be https on one of {sorted(INDEX_HOSTS)}")
+        url = f"https://{parsed.hostname}{urllib.parse.quote(parsed.path)}"
+        with urllib.request.urlopen(url, timeout=120) as resp:
             text = resp.read().decode()
     else:
-        text = Path(source).read_text(encoding="utf-8")
+        # Only a file name, looked up next to this script: no other path is readable.
+        text = (HERE / Path(source).name).read_text(encoding="utf-8")
     # The file is JSONP: updateCenter.post( {...} );
     start, end = text.index("{"), text.rindex("}") + 1
     index: dict[str, Any] = json.loads(text[start:end])

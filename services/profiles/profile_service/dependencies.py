@@ -15,7 +15,10 @@ from .settings import get_settings
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    url = get_settings().database_url
+    if not url:
+        raise RuntimeError("DATABASE_URL must be set")
+    return create_engine(url, pool_pre_ping=True)
 
 
 def get_session() -> Iterator[Session]:

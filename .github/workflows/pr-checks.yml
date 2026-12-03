@@ -40,7 +40,8 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: services/ui/package-lock.json
-      - run: npm ci --no-audit --no-fund
+      # --ignore-scripts: no package may run code while it is installed.
+      - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Type check
         run: npm run typecheck
       - name: Component tests
@@ -54,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install kubeconform
         run: |
-          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
+          curl --proto =https --tlsv1.2 -sSfL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
             | tar -xz kubeconform
       - name: Render and validate Kubernetes manifests
         run: kubectl kustomize k8s | ./kubeconform -strict -summary -
