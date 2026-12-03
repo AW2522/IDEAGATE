@@ -50,6 +50,11 @@ def _session(path: Path, threads: int) -> ort.InferenceSession:
     # Few threads: the node is shared with every other pod.
     options.intra_op_num_threads = threads
     options.inter_op_num_threads = 1
+    # No memory arena: by default ONNX Runtime keeps the memory of its largest batch
+    # reserved. Measured with both models after a few searches: 863 MB with the arena,
+    # 504 MB without, for a ~30% slower embedding of large batches. RAM is the scarcest
+    # resource on the laptop cluster (ADR 0008), so memory wins.
+    options.enable_cpu_mem_arena = False
     return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
