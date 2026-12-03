@@ -57,6 +57,7 @@ Running services (local ports):
 | M3 Orchestrator (internal) | http://localhost:8003 | http://localhost:8003/docs |
 | M4 Scouts (internal) | http://localhost:8004 | http://localhost:8004/docs |
 | M5 Tool Layer (internal; the only service that reaches the internet) | http://localhost:8005 | http://localhost:8005/docs |
+| M6 Knowledge Base (internal; hybrid search, ingestion) | http://localhost:8006 | http://localhost:8006/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
 | M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
@@ -119,6 +120,39 @@ On Kubernetes the CronJobs `scout-hn` (every 6 h), `scout-github` (daily) and `s
 one, 28. Create a *fine-grained* token with read-only access to public repositories and no
 other permissions, put it in `.env` as `GITHUB_TOKEN=...` (never commit it), then restart
 compose or run `bash scripts/k8s_secrets.sh` and restart the `tools` deployment.
+
+## Knowledge base: ingestion (M6i) and hybrid search (M6)
+
+Ingestion turns raw items into **idea cards** (plain rules, no LLM), splits them into
+chunks, embeds each chunk with a small local model (bge-small, run with ONNX Runtime) and
+stores them in Postgres with pgvector ([ADR 0008](docs/decisions/0008-knowledge-base-ingestion-and-hybrid-search.md)).
+It is safe to repeat: card ids come from the source items, unchanged cards are skipped and
+the same product found twice is marked as a duplicate. Search combines meaning (vectors)
+and exact words (Postgres full text), then a cross-encoder re-orders the best 30. Every hit
+is an evidence item with an id like `card_1a2b…#c1` that agents must cite.
+
+```bash
+docker compose run --rm kb python -m kb_service.ingest   # what the CronJob runs (--full: all items)
+curl localhost:8006/stats                                 # cards per source, freshness, niche coverage
+curl -X POST localhost:8006/search -H 'content-type: application/json' \
+  -d '{"query": "flashcards for exam revision", "limit": 5, "sources": ["hn", "github"]}'
+```
+
+The models are downloaded into the image at build time (pinned by commit and sha256). To run
+the tests and the quality gate on the host:
+
+```bash
+python scripts/fetch_models.py .models                    # ~225 MB, hashes checked
+KB_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/postgres pytest services/kb
+DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/postgres MODELS_DIR=.models \
+  python scripts/eval_retrieval.py --check                # same gate as the CI `retrieval` job
+```
+
+The gate uses a frozen sample of 540 real items and 24 labelled queries in
+[eval/retrieval/](eval/retrieval/) and fails if recall@10, MRR@10 or nDCG@10 drops more than
+0.02 below [baseline.json](eval/retrieval/baseline.json). After a deliberate improvement, run
+it with `--write-baseline` and commit the new baseline with the change. The labels were
+drafted by AI from pooled candidates and should be reviewed by the team.
 
 ## Kubernetes (minikube)
 

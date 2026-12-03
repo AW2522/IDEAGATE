@@ -21,7 +21,7 @@ from pydantic import Field, model_validator
 from ideagate_common.schemas import Dimension, Objection, Strict
 from ideagate_common.tracing import BudgetLimits
 
-from .agents import HttpScout, stub_agents
+from .agents import HttpRetriever, HttpScout, stub_agents
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
@@ -52,6 +52,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             base_url=settings.scouts_url, timeout=settings.orchestrator.policy.timeout_s
         )
         agents.scouts = [HttpScout(source, scouts) for source in ("hn", "github", "yc")]
+    kb = None
+    if settings.kb_url:
+        # Real M6 retrieval (embedding + rerank on the CPU): the agent timeout as well.
+        kb = httpx.AsyncClient(
+            base_url=settings.kb_url, timeout=settings.orchestrator.policy.timeout_s
+        )
+        agents.retriever = HttpRetriever(kb)
     orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
     try:
@@ -59,8 +66,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         orchestrator.shutdown()
         await services.aclose()
-        if scouts is not None:
-            await scouts.aclose()
+        for extra in (scouts, kb):
+            if extra is not None:
+                await extra.aclose()
 
 
 app = FastAPI(title="IdeaGate M3 Orchestrator", version="0.1.0", lifespan=lifespan)

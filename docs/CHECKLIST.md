@@ -85,14 +85,14 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Internet access only through M5 *(scouts only call M5's /connectors; NetworkPolicy blocks their own internet access)*
 
 ### M6i Ingestion jobs
-- [ ] Fetched pages become idea cards: dedupe, chunk, embed, index
-- [ ] Repeatable without duplicates
-- [ ] At least 1,500 cards from at least 3 sources; snapshot kept *(M4 already keeps 5,600 raw items and gzip snapshots; cards come with M6i)*
+- [x] Fetched pages become idea cards: dedupe, chunk, embed, index *(5,605 raw items → 5,525 cards + 80 duplicates, 6,501 embedded chunks, HNSW + full-text indexes; ADR 0008)*
+- [x] Repeatable without duplicates *(card id from the source item, content hash skips unchanged cards; re-run reads 0 items in 3 s; tests on real Postgres)*
+- [x] At least 1,500 cards from at least 3 sources; snapshot kept *(5,525 cards: YC 2,992, HN 1,842, GitHub 691; M4 keeps gzip snapshots)*
 
 ### M6 Knowledge Base (RAG)
-- [ ] Hybrid search (pgvector + full text) with reranking
-- [ ] Filters by date, source and niche; card ids on every evidence item
-- [ ] Freshness and coverage tracking
+- [x] Hybrid search (pgvector + full text) with reranking *(RRF of both, cross-encoder over the top 30)*
+- [x] Filters by date, source and niche; card ids on every evidence item *(evidence ids `card_x#cN`)*
+- [x] Freshness and coverage tracking *(`GET /stats` + Prometheus gauges: cards per source, newest item, last ingest, niche coverage)*
 - [ ] Retrieval quality on at least 20 hand-written queries; CI gate fails below baseline
 
 ### M7 Niche and Trend Analyst

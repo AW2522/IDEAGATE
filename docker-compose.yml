@@ -77,8 +77,9 @@ services:
       VERDICT_URL: http://verdict:8000
       TRACES_URL: http://traces:8000
       SCOUTS_URL: http://scouts:8000
+      KB_URL: http://kb:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces, scouts]
+    depends_on: [profiles, verdict, traces, scouts, kb]
 
   # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
   tools:
@@ -98,6 +99,14 @@ services:
     ports: ["8004:8000"]
     volumes: [snapshots:/data/snapshots]
     depends_on: [profiles, tools]
+
+  # M6/M6i: knowledge base (hybrid search API). Ingest what the scouts found:
+  #   docker compose run --rm kb python -m kb_service.ingest
+  kb:
+    build: { context: ., dockerfile: services/kb/Dockerfile }
+    env_file: .env              # DATABASE_URL
+    ports: ["8006:8000"]
+    depends_on: [profiles]
 
 volumes:
   pgdata:
