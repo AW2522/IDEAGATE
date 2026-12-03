@@ -69,16 +69,37 @@ services:
     volumes: [tracedata:/data/traces]
     depends_on: [profiles]
 
-  # M3: orchestrator (runs Validate / Discover with stub agents until M4-M12 exist).
+  # M3: orchestrator. Discover uses the real scouts (M4); other agents are stubs for now.
   orchestrator:
     build: { context: ., dockerfile: services/orchestrator/Dockerfile }
     environment:
       PROFILES_URL: http://profiles:8000
       VERDICT_URL: http://verdict:8000
       TRACES_URL: http://traces:8000
+      SCOUTS_URL: http://scouts:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces]
+    depends_on: [profiles, verdict, traces, scouts]
+
+  # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
+  tools:
+    build: { context: ., dockerfile: services/tools/Dockerfile }
+    env_file: .env              # SCOUT_USER_AGENT, REDIS_URL, GITHUB_TOKEN (optional)
+    ports: ["8005:8000"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # M4: scouts. API for on-demand runs; scheduled runs:
+  #   docker compose run --rm scouts python -m scout_service.job all
+  scouts:
+    build: { context: ., dockerfile: services/scouts/Dockerfile }
+    env_file: .env              # DATABASE_URL
+    environment:
+      TOOLS_URL: http://tools:8000
+    ports: ["8004:8000"]
+    volumes: [snapshots:/data/snapshots]
+    depends_on: [profiles, tools]
 
 volumes:
   pgdata:
   tracedata:
+  snapshots:

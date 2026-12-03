@@ -1,0 +1,24 @@
+# M5 Tool Layer rules: the only hosts IdeaGate may contact on the internet.
+# Mounted as the `tools-config` ConfigMap on Kubernetes. Bump `version` on every change.
+version: t1
+
+# Used for every host not overriding a value below.
+defaults:
+  rate_per_minute: 30        # requests per minute to one host, shared by all M5 replicas
+  cache_ttl_seconds: 3600    # identical requests within this time are answered from Redis
+  max_bytes: 2000000         # larger responses are refused
+  timeout_seconds: 20
+  retries: 3                 # on 429, 5xx and network errors, with exponential back-off
+
+domains:
+  hn.algolia.com: {}         # Hacker News search API
+  api.github.com:
+    # Search allows 10 requests/min without a token and 30 with one (GITHUB_TOKEN).
+    rate_per_minute: 9
+    rate_per_minute_with_token: 28
+    token_env: GITHUB_TOKEN
+  yc-oss.github.io:
+    # Public YC company dataset: one ~11 MB file, refreshed about once a day.
+    max_bytes: 16000000
+    cache_ttl_seconds: 86400
+    timeout_seconds: 60

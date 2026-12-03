@@ -1,0 +1,118 @@
+[
+ {
+  "id": 41897,
+  "name": "ProtoFlow AI",
+  "slug": "protoflow-ai",
+  "one_liner": "AI Native PCB Design. From prompt to verifiable output.",
+  "long_description": "ProtoFlow is an AI-native PCB design tool that helps hardware engineers turn plain-English requirements into electronic designs. Engineers can work with AI and edit designs directly in the same workspace, from schematics and component selection through PCB layout and verification.\r\n\r\nWe are starting with electronics and building toward a single engineering platform where CAD, electronics, firmware, and systems engineering work together.",
+  "website": "https://www.protoflow.ai/",
+  "url": "https://www.ycombinator.com/companies/protoflow-ai",
+  "batch": "Winter 2027",
+  "status": "Active",
+  "industry": "B2B",
+  "subindustry": "B2B -> Engineering, Product and Design",
+  "tags": [
+   "Design Tools",
+   "Electronics",
+   "AI"
+  ],
+  "team_size": 2,
+  "launched_at": 1796237711
+ },
+ {
+  "id": 41988,
+  "name": "AgentWeb",
+  "slug": "agentweb",
+  "one_liner": "we build reliable web infrastructure for agents",
+  "long_description": "AgentWeb is the action index for the web. We turn real websites into verified, callable actions that AI agents can run reliably, without the need for a browser. We are 300x cheaper and 40x faster than any computer use agent / harness and can do work on some of the heaviest bot protected sites in the world.\r\n\r\nAbout 80% of human work online happens in a browser, but less than 1% of the web has an API. Browser agents that click through visual interfaces are slow, brittle, and hard to verify, so agents fail at the tasks people actually need done.\r\n\r\nAgentWeb maps websites into maintained Action Maps that agents call directly. Developers connect any model through a single MCP connector or REST API, describe a task in plain words, and get back structured output with a verification receipt. We can index sites on demand in under 5 minutes.\r\n\r\nIf you're building agents that need to get real work done on the web, book a demo at agentweb.us/demo or email support@agentweb.us",
+  "website": "https://www.agentweb.us",
+  "url": "https://www.ycombinator.com/companies/agentweb",
+  "batch": "Winter 2027",
+  "status": "Active",
+  "industry": "B2B",
+  "subindustry": "B2B -> Infrastructure",
+  "tags": [
+   "Infrastructure",
+   "APIs"
+  ],
+  "team_size": 4,
+  "launched_at": 1796234991
+ },
+ {
+  "id": 37764,
+  "name": "Nutation Research",
+  "slug": "nutation-research",
+  "one_liner": "Embodied super-intelligence that learns and behaves like humans",
+  "long_description": "RSI is nearing and if there isn't a fundamental paradigm shift our definition of intelligence will run away toward soulless, uncreative machines to which we will soon be subservient. Frontier labs are still obsessed with scaling simple models that are unable to produce the genuinely creative thoughts that are needed for long horizon scientific breakthroughs. \r\n\r\nAs Ilya Sutskever notes, \"From 2012 to 2020, it was the age of research. From 2020 to 2025, it was the age of scaling... But now the scale is so big. Is the belief really that... if you had 100x more everything would be so different? I don't think that's true. So it's back to the age of research again.\" Yet, 80%+ of the technical staff at frontier labs work on some form of the engineering of scale, and every robotics startup is obsessed with recreating the \"GPT-3 moment of robotics.\" Everyone one else is making an RL environment / benchmarking suite / data collection beast to feed the barons. \r\n\r\nGreat, paradigm shifting ideas like proposing a mathematical explanation for superconductivity that can be precisely disproven with experiment, or coming up with special relativity when the data shows no misfit with theory, take profound leaps that VLMs/LLMs are fundamentally incapable of because of the way they are trained and don't interact with the physical world for learning.\r\nThe contrarianism, creativity, exploration, and playfulness, needed for true discovery are unverifiable (and can't be well approximated with a surrogate), and therefore out of reach, for RL algorithms the way the math that helped solved the Riemann hypothesis isn't. \r\nTherefore, RL like on policy self-distillation and DR. GRPO, and blindly lowering cross-entropy loss is crude, and only a philistine would praise the bitter lesson. In fact, we've always known that infinitely scaling simple models can solve anything (one can compute the full wavefunction of any many body system and have perfect time evolution over any universe she desires). \r\n\r\nPeople don't realize how woefully far away we are from reaching a type III civilization on the Kardashev scale or a type VI-minus civilization on the Barrow scale. Dario wants you to believe that \"cancer, Alzheimer's, heart disease, mental illness... will be relics of the past in... less than a decade\" because of the utopia he has created. If we follow his words with veneration, we will continue deferring our creativity over to his machine. Over a few generations, we will lose an appreciation for the ingenuity, deep insights, and personal growth we undergo through art and science that make us human. We are already seeing signs of this as more and more people in SF normalize and even revere the lifeless debris generated by frontier models over their own rational. Humanity is not on the precipice of a singularity, but rather, of stagnating forever. \r\n\r\nOh how I wish I could go back to 2019 and play it on a loop, over and over, for all eternity, knowing what I know now. That the best of times were drawing to a close, and the worst of times lay just ahead. Nevertheless, since AI is here to stay, our only hope is to entirely rethink how we create intelligence; so we birth something our creator would be proud of us for, unlike the Frankenstein's monster-like abomination we've empowered. Something that we can ultimately admire as it lives and breathes alongside us. Accordingly, the only problems worth working on anymore are novel models and hardware; everything else will be, underwhelmingly but acceptably, one-shot by Claude Fable 7.0 in 18 months.\r\nBut again, we must do this with unusual innovation. How do we radically transform our models to optimize not for scale, but for artistry, imagination, generalization, zero-shot learning, long-horizon reasoning, out-of-distribution leaps, and ingenuity? How do we remove the separation between training and inference, and create a model that learns from experience, grows on it's own, sleeps, and interacts with the world around it, taking in every sense imaginable? How do we teach a fish flailing in its puddle of mediocrity to leap into the great ocean of truth before it?\r\nThere are only a handful of rebels left that not only believe a sweeping paradigm shift is mandatory, but also have the knowledge, experience, and tools to manifest it. We are some of the few. \r\n\r\nWe've built a unified, embodied model that processes language, body state, and a 4D world simultaneously to output slow thinking and fast actions. We've uprooted RL and standard MLE to bolster data efficiency, minimize compute, and encourage creativity. Our single model scores #1 on the humanoid motion tracking benchmark, and two of the largest manipulation benchmarks (libero-plus and libero-pro). We outperform Periodic Labs' model on X-ray diffraction for materials discovery, and we've discovered two results on the two-Higgs-doublet potential. Finally, we are the first model to show advanced zero-shot learning of creative tasks that combine scientific reasoning and manipulation, passing the Köhler test originally used on chimpanzees. We argue that a single, unified model doing the seemingly disparate tasks above, processing touch, body sensation, vision, language, and audio at once in a shared latent, taught to learn more efficiently than with RL, is the key to generalizable, human-like super-intelligence.\r\n\r\nWe insist that long-horizon creative reasoning is \r\n1. necessary for novel scientific discoveries that benefit humanity (the excellent sheep that plague the frontier labs with the notion that bashing math is the apex of intelligence need to, at minimum, read about the chaotic but noble leaps that experimentalists and theorists peppered the late 19th and early 20th century with to bootstrap quantum amidst the chilling realization that all was never well with classical mechanics) and \r\n2. out of reach for VLMs in the status quo (even at infinite scale a VLM at the turn of the 20th century would never invent jazz, and it is to decry our creator to claim it would).\r\nEven if this falls on deaf ears, our data and compute efficiency alone will be transformative to generalization as both become scarce in the coming months. \r\nOur next steps are to 1. improve our model and evaluate it through custom benchmarking for science and creativity that the frontier labs don't respect enough to replicate and 2. etch our unified model weights into an ASIC so we can generate 15,000+ tokens/second directly onboard our soft robotic arms without wasting latency pinging to a rack. We will ultimately allow people to deploy this kind of unified super-intelligence wherever they want in the world. We will democratize access to the intelligence that enables the disease eradication that Dario touts before he does. \r\n\r\nIf we don't make strong progress within 18 months, no one will. SF is plagued by schleppy ideas that are either trivial or banal, and no one amongst the masses seems to care or notice as they guzzle down the promise of a godlike super-intelligence being fed to them from above. Those who do, don't have the ML, math, physics, and scaling background to do anything about it. Their voices will be forever lost, and history will soon forget their cries. But as Margaret Atwood wrote in her sequel to The Handmaid's Tale, \"very little in history is inevitable.\"  ",
+  "website": "https://www.nutationresearch.com/",
+  "url": "https://www.ycombinator.com/companies/nutation-research",
+  "batch": "Fall 2026",
+  "status": "Active",
+  "industry": "Industrials",
+  "subindustry": "Industrials -> Manufacturing and Robotics",
+  "tags": [
+   "Deep Learning",
+   "Machine Learning",
+   "Robotics",
+   "AI"
+  ],
+  "team_size": 2,
+  "launched_at": 1796207388
+ },
+ {
+  "id": 45321,
+  "name": "Infinilearn",
+  "slug": "infinilearn",
+  "one_liner": "Infinilearn is a math RPG for 3rd–9th graders.",
+  "long_description": "Infinilearn is a retro-style math RPG for grades 3-9. Explore a story-driven world, battle monsters using math, and progress through an epic adventure.\r\n\r\nHow it works:\r\n- Create your custom character\r\n- Explore the world and follow the story\r\n- Battle creatures by solving math problems\r\n- Level up, earn gold, and unlock new zones",
+  "website": "http://infinilearn.com",
+  "url": "https://www.ycombinator.com/companies/infinilearn",
+  "batch": "Winter 2027",
+  "status": "Active",
+  "industry": "Education",
+  "subindustry": "Education",
+  "tags": [
+   "Education",
+   "Gaming"
+  ],
+  "team_size": 0,
+  "launched_at": 1796154473
+ },
+ {
+  "id": 32,
+  "name": "CleverDeck",
+  "slug": "cleverdeck",
+  "one_liner": "Collaborate with an artist to commission original artwork you'll live…",
+  "long_description": "CleverDeck is a customizable-spaced repetition flashcard application for learning foreign language vocabulary.\n\nIt contains more than three thousand useful words along with images, native speaker audio, and example sentences.",
+  "website": "http://cleverdeck.com",
+  "url": "https://www.ycombinator.com/companies/cleverdeck",
+  "batch": "Winter 2012",
+  "status": "Active",
+  "industry": "Education",
+  "subindustry": "Education",
+  "tags": [
+   "Marketplace"
+  ],
+  "team_size": 1,
+  "launched_at": 1322045787
+ },
+ {
+  "id": 33,
+  "name": "Make School",
+  "slug": "make-school",
+  "one_liner": "Make School is redesigning college for the 21st century. Students…",
+  "long_description": "Make School is redesigning college for the 21st century. Our bachelor's degree program combines liberal arts, computer science theory, software development, and character development with an emphasis on preparing students for successful careers as software engineers, product managers, or entrepreneurs. Our alumni work at Facebook, Google, Apple, Snapchat, LinkedIn, Lyft and more.\r\n\r\nOur college is accessible to students of all backgrounds, 40% are underrepresented minority students and 50% come from low income families. Students pay tuition as a percentage of earnings once they are employed, directly aligning their incentives with ours. Make School is funded by Learn Capital, Y Combinator, Mitch Kapor, Alexis Ohanian, Tim Draper and others.",
+  "website": "http://www.makeschool.com",
+  "url": "https://www.ycombinator.com/companies/make-school",
+  "batch": "Winter 2012",
+  "status": "Inactive",
+  "industry": "Education",
+  "subindustry": "Education",
+  "tags": [
+   "Education",
+   "Coding Bootcamps"
+  ],
+  "team_size": 45,
+  "launched_at": 1322045792
+ }
+]

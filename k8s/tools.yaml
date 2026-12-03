@@ -1,0 +1,59 @@
+# M5 Tool Layer: the only pod that reaches the internet (a NetworkPolicy will enforce
+# this in Phase 6). The allow-list comes from the `tools-config` ConfigMap, generated
+# from config/tools.yaml by scripts/k8s_deploy.sh. Rate limits and the cache live in
+# Redis, so replicas share them.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tools
+  namespace: idea-validator
+  labels: { app: tools }
+spec:
+  selector: { app: tools }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tools
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: tools } }
+  template:
+    metadata: { labels: { app: tools } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: tools
+          image: ideagate-tools:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: TOOLS_CONFIG, value: /config/tools.yaml }
+            # Only the one secret M5 needs (optional: without it GitHub allows fewer calls).
+            - name: GITHUB_TOKEN
+              valueFrom: { secretKeyRef: { name: app-secrets, key: GITHUB_TOKEN, optional: true } }
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            # Parsing the ~11 MB YC dataset needs headroom above the idle ~80 Mi.
+            requests: { cpu: 25m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts: [{ name: config, mountPath: /config, readOnly: true }]
+      volumes:
+        - name: config
+          configMap: { name: tools-config }

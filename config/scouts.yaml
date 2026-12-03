@@ -1,0 +1,19 @@
+# M4 scouts: what each scheduled scout run asks M5 for. Mounted as the `scouts-config`
+# ConfigMap on Kubernetes. Bump `version` on every change. When a scout runs is set by
+# its CronJob (k8s/scouts.yaml), not here.
+#   query: words to search for ("" = the source's default listing)
+#   limit: at most this many items;  days: only items from the last N days (optional)
+version: s1
+
+sources:
+  hn:                                   # Hacker News, every 6 hours
+    - {query: "", limit: 1000, days: 90}          # newest Show HN launches
+    - {query: "student", limit: 300, days: 730}
+    - {query: "side project", limit: 300, days: 730}
+    - {query: "saas", limit: 300, days: 365}
+  github:                               # GitHub, daily (9 requests/min without a token)
+    - {query: "stars:>100", limit: 300, days: 365}
+    - {query: "topic:education", limit: 200}
+    - {query: "topic:productivity stars:>20", limit: 200}
+  yc:                                   # Y Combinator directory, weekly
+    - {query: "", limit: 3000}

@@ -11,6 +11,10 @@ data:
   VERDICT_URL: http://verdict:8000
   ORCHESTRATOR_URL: http://orchestrator:8000
   TRACES_URL: http://traces:8000
+  TOOLS_URL: http://tools:8000
+  SCOUTS_URL: http://scouts:8000   # M3 Discover uses the real scouts
+  # Sent with every request to a public source (M5); identifies the project honestly.
+  SCOUT_USER_AGENT: IdeaGate-student-project/0.1 (CS4032 coursework)
   # Per-run budget (M3). Going over it pauses the run until the user approves.
   RUN_MAX_STEPS: "40"
   RUN_MAX_TOKENS: "20000"

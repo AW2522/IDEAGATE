@@ -103,6 +103,7 @@ def main(base: str) -> int:
         "weeks_available": 12,
         "team_size": 2,
         "goal": "portfolio",
+        "interests": ["education"],
     }
     code, body = call(f"{api}/profile", "PUT", profile, token)
     expect("save profile", code == 200, f"version {body.get('version')}")
@@ -131,6 +132,16 @@ def main(base: str) -> int:
     expect("verdict saved", code == 200 and body["run_id"] == run["run_id"], code)
     code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
     expect("trace stored", code == 200 and len(trace["steps"]) > 10, f"{len(trace['steps'])} steps")
+
+    # M3 + M4 + M5: a Discover run; the scouts query the public sources through M5.
+    code, run = call(f"{api}/runs/discover", "POST", {}, token)
+    expect("start discover run", code == 202, run.get("run_id"))
+    run = wait_run(api, run["run_id"], token)
+    ideas = (run.get("result") or {}).get("ideas", [])
+    expect("discover finished with ideas", run["state"] == "done" and ideas, f"{len(ideas)} ideas")
+    code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
+    scouts = [s for s in trace["steps"] if str(s.get("tool") or "").startswith("scout.")]
+    expect("scouts ran", code == 200 and len(scouts) == 3, [s.get("output") for s in scouts])
 
     print("END-TO-END SMOKE TEST PASSED")
     return 0

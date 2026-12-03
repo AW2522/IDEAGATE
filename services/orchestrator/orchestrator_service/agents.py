@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Generic, TypeVar
 
+import httpx
+
 from ideagate_common.schemas import (
     Dimension,
     DimensionScore,
@@ -233,6 +235,42 @@ class StubScout(Agent[DiscoverContext, list[Trend]]):
         ]
         return AgentOutput(
             trends, pages=len(trends), model=STUB_MODEL, summary=f"{len(trends)} trends"
+        )
+
+
+class HttpScout(Agent[DiscoverContext, list[Trend]]):
+    """A real M4 scout: asks the scouts service for recent items matching the student's
+    first interest (or skill). M4 saves what it finds, so on-demand finds also grow the
+    knowledge base. Errors raise, so the runner retries and traces them like any step."""
+
+    kind: StepKind = "tool_call"
+    estimate: Usage = Usage(steps=1, pages=1)
+    LIMIT = 10
+
+    def __init__(self, source: str, client: httpx.AsyncClient) -> None:
+        self.source = source
+        self.client = client
+        self.name = f"scout.{source}"
+        self.tool = f"scout.{source}"
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[Trend]]:
+        topics = ctx.profile.interests or ctx.profile.skills
+        query = topics[0] if topics else ""
+        response = await self.client.post(
+            f"/scout/{self.source}", json={"query": query, "limit": self.LIMIT, "days": 365}
+        )
+        response.raise_for_status()
+        items = response.json()["items"]
+        trends = [
+            Trend(
+                name=str(i["title"])[:200],
+                source=self.source,
+                summary=(str(i["summary"]) or str(i["url"]))[:300],
+            )
+            for i in items
+        ]
+        return AgentOutput(
+            trends, pages=1, summary=f"{len(trends)} items for {query or 'recent'!r}"
         )
 
 

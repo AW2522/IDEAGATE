@@ -1,0 +1,53 @@
+{
+ "total_count": 20972,
+ "items": [
+  {
+   "id": 1139920064,
+   "full_name": "ramya0715/Student_Study_Planner",
+   "description": null,
+   "html_url": "https://github.com/ramya0715/Student_Study_Planner",
+   "stargazers_count": 70,
+   "forks_count": 0,
+   "topics": [],
+   "language": "JavaScript",
+   "created_at": "2026-01-22T15:37:05Z"
+  },
+  {
+   "id": 30003327,
+   "full_name": "vitchyr/StudyPlanner",
+   "description": "A python script that helps students study throughout the semester, instead of having to cram before exams.",
+   "html_url": "https://github.com/vitchyr/StudyPlanner",
+   "stargazers_count": 61,
+   "forks_count": 11,
+   "topics": [],
+   "language": "Python",
+   "created_at": "2015-01-29T04:18:19Z"
+  },
+  {
+   "id": 1380555622,
+   "full_name": "15H4NT/Grade-Prophet",
+   "description": "AI Study Coach 2026: Smart Exam Grade Predictor and Learning Planner",
+   "html_url": "https://github.com/15H4NT/Grade-Prophet",
+   "stargazers_count": 56,
+   "forks_count": 0,
+   "topics": [
+    "ci-cd",
+    "data",
+    "data-science",
+    "eda",
+    "end-to-end-project",
+    "flask",
+    "github-actions",
+    "machine-learning-algorithms",
+    "modular",
+    "python3",
+    "student-exam-scores",
+    "student-performance-prediction",
+    "trainer",
+    "web-application"
+   ],
+   "language": "HTML",
+   "created_at": "2026-09-21T21:26:17Z"
+  }
+ ]
+}

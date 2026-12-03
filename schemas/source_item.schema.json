@@ -1,0 +1,92 @@
+{
+  "$defs": {
+    "Source": {
+      "enum": [
+        "hn",
+        "github",
+        "yc"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One item found by a scout (M4) through the tool layer (M5), already sanitised.\nIngestion (M6i) turns these into IdeaCards.",
+  "properties": {
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "external_id": {
+      "description": "Id at the source",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "External Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+    },
+    "summary": {
+      "default": "",
+      "maxLength": 5000,
+      "title": "Summary",
+      "type": "string"
+    },
+    "url": {
+      "maxLength": 2000,
+      "title": "Url",
+      "type": "string"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published At"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "Source signals, e.g. points, stars, team_size",
+      "title": "Metrics",
+      "type": "object"
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "injections_removed": {
+      "default": 0,
+      "description": "Instructions aimed at models removed by the sanitiser",
+      "minimum": 0,
+      "title": "Injections Removed",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "external_id",
+    "title",
+    "url",
+    "fetched_at"
+  ],
+  "title": "SourceItem",
+  "type": "object"
+}

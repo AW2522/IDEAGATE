@@ -55,6 +55,8 @@ Running services (local ports):
 | M1 API Gateway (the only public API) | http://localhost:8000 | http://localhost:8000/docs |
 | M2 Profile, Session and Cache (internal) | http://localhost:8002 | http://localhost:8002/docs |
 | M3 Orchestrator (internal) | http://localhost:8003 | http://localhost:8003/docs |
+| M4 Scouts (internal) | http://localhost:8004 | http://localhost:8004/docs |
+| M5 Tool Layer (internal; the only service that reaches the internet) | http://localhost:8005 | http://localhost:8005/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
 | M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
@@ -87,10 +89,36 @@ A run is started through the gateway and continues in the background
 | `POST /runs/{id}/whatif`, `POST /runs/{id}/challenge` | re-run only the verdict (or critic + verdict) of a finished Validate run |
 | `GET /runs/{id}/trace` | every step of the run from M13 (agent, tool, tokens, cost, latency, retries, errors) |
 
-Until M4-M12 are built, the agents are deterministic **stubs**; their output is marked
+Discover uses the real scouts (M4) when `SCOUTS_URL` is set (compose and k8s). The other
+agents (M6-M12) are deterministic **stubs** until they are built; their output is marked
 `model: stub@v0`, `rubrics: stub-r0`. The per-run budget comes from `RUN_MAX_*` in
 `k8s/app-config.yaml`; a request may lower it (`"budget": {"max_tokens": 500}`) to see the
 approval stop.
+
+## Sources: tool layer (M5) and scouts (M4)
+
+Only M5 talks to the internet ([ADR 0006](docs/decisions/0006-tool-layer-and-scouts.md)).
+Its allow-list, per-host rate limits and cache times are in [config/tools.yaml](config/tools.yaml);
+every request also respects robots.txt, sends `SCOUT_USER_AGENT`, retries with back-off and
+has instructions aimed at models removed from its text. The scouts ask M5 for items from
+Hacker News, GitHub and the YC directory, following the plan in
+[config/scouts.yaml](config/scouts.yaml), and save them to the `raw_items` table (no
+duplicates on re-runs) and to gzip snapshot files.
+
+```bash
+docker compose run --rm scouts python -m scout_service.job all   # what the CronJobs run
+curl localhost:8004/stats                                         # items per source
+curl -X POST localhost:8004/scout/hn -H 'content-type: application/json'      -d '{"query": "study planner", "limit": 5}'                  # on demand (as M3 does)
+```
+
+On Kubernetes the CronJobs `scout-hn` (every 6 h), `scout-github` (daily) and `scout-yc`
+(weekly) run the same command; start one now with
+`kubectl -n idea-validator create job --from=cronjob/scout-hn scout-hn-now`.
+
+**GitHub token (optional).** Without one, GitHub search allows 9 requests a minute here; with
+one, 28. Create a *fine-grained* token with read-only access to public repositories and no
+other permissions, put it in `.env` as `GITHUB_TOKEN=...` (never commit it), then restart
+compose or run `bash scripts/k8s_secrets.sh` and restart the `tools` deployment.
 
 ## Kubernetes (minikube)
 

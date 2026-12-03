@@ -67,27 +67,27 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ### First deployment
 - [x] minikube with a NetworkPolicy-enforcing CNI (Calico) *(profile `ideagate`)*
-- [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M3, M11, M13; M13 with a PVC)*
+- [x] Namespace `idea-validator`; Deployments and Services for the modules built so far *(M1 gateway + UI, M2, M3, M4, M5, M11, M13; M4 and M13 with a PVC)*
 - [x] Postgres and Redis as StatefulSet/PVC; ConfigMaps and Secrets *(Secret created from `.env` by `scripts/k8s_secrets.sh`)*
 - [x] Jenkins in a container: build, tag by SHA, push, deploy, smoke test *(`ci/jenkins/`, `Jenkinsfile`; run #1 green, run #2 failed at push with later stages skipped)*
 
 ## Phase 2: Knowledge
 
 ### M5 Tool Layer
-- [ ] Connectors for each source; domain allow-list; per-domain rate limits
-- [ ] robots.txt respected; clear User-Agent; cache; back-off on errors
-- [ ] Sanitiser strips instructions aimed at models
-- [ ] `POST /fetch`; the only module allowed to reach the internet
+- [x] Connectors for each source; domain allow-list; per-domain rate limits *(hn, github, yc; Redis per-host minute window shared by replicas; ADR 0006)*
+- [x] robots.txt respected; clear User-Agent; cache; back-off on errors *(40 M5 tests; live run against the real APIs)*
+- [x] Sanitiser strips instructions aimed at models *(removed phrases counted in metrics and per item)*
+- [x] `POST /fetch`; the only module allowed to reach the internet *(by design; NetworkPolicy enforcement is a Phase 6 item)*
 
 ### M4 Scout agents
-- [ ] At least 3 sources (Hacker News, GitHub, YC directory)
-- [ ] Scheduled (CronJob) and on demand; per-source failure handling
-- [ ] Internet access only through M5
+- [x] At least 3 sources (Hacker News, GitHub, YC directory) *(live: 5,600 raw items: HN 1,905, GitHub 695, YC 3,000)*
+- [x] Scheduled (CronJob) and on demand; per-source failure handling *(3 CronJobs run on minikube: 5,595 items; failed query reported, rest kept, job exits 1)*
+- [x] Internet access only through M5 *(scouts only call M5's /connectors; NetworkPolicy in Phase 6)*
 
 ### M6i Ingestion jobs
 - [ ] Fetched pages become idea cards: dedupe, chunk, embed, index
 - [ ] Repeatable without duplicates
-- [ ] At least 1,500 cards from at least 3 sources; snapshot kept
+- [ ] At least 1,500 cards from at least 3 sources; snapshot kept *(M4 already keeps 5,600 raw items and gzip snapshots; cards come with M6i)*
 
 ### M6 Knowledge Base (RAG)
 - [ ] Hybrid search (pgvector + full text) with reranking
@@ -173,7 +173,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ### Kubernetes
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets done)*
+- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets and scout CronJobs done)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M11, M13, Postgres, Redis)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*

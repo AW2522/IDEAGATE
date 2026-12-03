@@ -21,7 +21,7 @@ from pydantic import Field, model_validator
 from ideagate_common.schemas import Dimension, Objection, Strict
 from ideagate_common.tracing import BudgetLimits
 
-from .agents import stub_agents
+from .agents import HttpScout, stub_agents
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
@@ -43,13 +43,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     services = HttpServices(
         client(settings.profiles_url), client(settings.verdict_url), client(settings.traces_url)
     )
-    orchestrator = Orchestrator(services, stub_agents(), settings.orchestrator)
+    agents = stub_agents()  # replaced one by one as the real modules arrive
+    scouts = None
+    if settings.scouts_url:
+        # Real M4 scouts. A scout call waits on public sources, so it gets the agent
+        # timeout, not the short timeout used between our own services.
+        scouts = httpx.AsyncClient(
+            base_url=settings.scouts_url, timeout=settings.orchestrator.policy.timeout_s
+        )
+        agents.scouts = [HttpScout(source, scouts) for source in ("hn", "github", "yc")]
+    orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
     try:
         yield
     finally:
         orchestrator.shutdown()
         await services.aclose()
+        if scouts is not None:
+            await scouts.aclose()
 
 
 app = FastAPI(title="IdeaGate M3 Orchestrator", version="0.1.0", lifespan=lifespan)
