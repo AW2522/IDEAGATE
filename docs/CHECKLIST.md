@@ -160,7 +160,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Docker build and image scan (Trivy)
 - [x] Component tests (UI)
 - [ ] Retrieval quality gate
-- [ ] Kubernetes manifest validation
+- [x] Kubernetes manifest validation *(kubeconform `manifests` job, green on PR #6)*
 
 ### Jenkins (after merge and nightly)
 - [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
