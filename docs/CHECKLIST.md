@@ -96,9 +96,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Retrieval quality on at least 20 hand-written queries; CI gate fails below baseline *(24 queries, `retrieval` job; hybrid + rerank recall@10 0.87, MRR 0.95)*
 
 ### M7 Niche and Trend Analyst
-- [ ] Cards clustered into named niches
-- [ ] Monthly time series; rising, flat and saturated niches
-- [ ] List of gaps feeding M8 and M9
+- [x] Cards clustered into named niches *(k-means on card embeddings, k by silhouette, names from distinctive words; 12 niches from 5,525 cards; ADR 0009)*
+- [x] Monthly time series; rising, flat and saturated niches *(24-month `niche_stats`; trend from per-source share; 5 / 5 / 2 on real data)*
+- [x] List of gaps feeding M8 and M9 *(`GET /gaps` with evidence ids; `POST /niches/match` for Discover and the trend feature)*
 
 ## Phase 3: Agents and user workflows
 

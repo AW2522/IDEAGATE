@@ -1,0 +1,119 @@
+{
+  "$defs": {
+    "NicheMonth": {
+      "additionalProperties": false,
+      "description": "One month of a niche's time series.",
+      "properties": {
+        "month": {
+          "description": "First day of the month",
+          "format": "date",
+          "title": "Month",
+          "type": "string"
+        },
+        "launches": {
+          "description": "Cards published that month (products)",
+          "minimum": 0,
+          "title": "Launches",
+          "type": "integer"
+        },
+        "mentions": {
+          "description": "Hacker News points + comments that month",
+          "minimum": 0,
+          "title": "Mentions",
+          "type": "integer"
+        },
+        "share": {
+          "description": "Share of that month's launches, per source",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "month",
+        "launches",
+        "mentions",
+        "share"
+      ],
+      "title": "NicheMonth",
+      "type": "object"
+    },
+    "Trend": {
+      "enum": [
+        "rising",
+        "flat",
+        "saturated"
+      ],
+      "title": "Trend",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A niche with its monthly series and example cards.",
+  "properties": {
+    "id": {
+      "pattern": "^niche_[a-f0-9]{8}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "keywords": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Keywords",
+      "type": "array"
+    },
+    "size": {
+      "description": "Cards in the niche",
+      "minimum": 0,
+      "title": "Size",
+      "type": "integer"
+    },
+    "trend": {
+      "$ref": "#/$defs/Trend"
+    },
+    "trend_slope": {
+      "description": "Change in share per month, relative to its mean",
+      "title": "Trend Slope",
+      "type": "number"
+    },
+    "growth": {
+      "description": "Share growth over the trend window (0.3 = +30%)",
+      "title": "Growth",
+      "type": "number"
+    },
+    "months": {
+      "items": {
+        "$ref": "#/$defs/NicheMonth"
+      },
+      "title": "Months",
+      "type": "array"
+    },
+    "example_cards": {
+      "description": "Card ids closest to the niche centre",
+      "items": {
+        "type": "string"
+      },
+      "title": "Example Cards",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "keywords",
+    "size",
+    "trend",
+    "trend_slope",
+    "growth",
+    "months",
+    "example_cards"
+  ],
+  "title": "NicheDetail",
+  "type": "object"
+}

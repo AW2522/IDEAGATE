@@ -304,6 +304,68 @@ class SourceItem(Strict):
     )
 
 
+# ------------------------------------------------------- M7 niches and gaps
+
+
+class Trend(StrEnum):
+    RISING = "rising"
+    FLAT = "flat"
+    SATURATED = "saturated"
+
+
+NICHE_ID = r"^niche_[a-f0-9]{8}$"
+
+
+class NicheMonth(Strict):
+    """One month of a niche's time series."""
+
+    month: date = Field(description="First day of the month")
+    launches: int = Field(ge=0, description="Cards published that month (products)")
+    mentions: int = Field(ge=0, description="Hacker News points + comments that month")
+    share: float = Field(ge=0, le=1, description="Share of that month's launches, per source")
+
+
+class Niche(Strict):
+    """A named cluster of idea cards with its trend (M7)."""
+
+    id: str = Field(pattern=NICHE_ID)
+    name: str
+    keywords: list[str]
+    size: int = Field(ge=0, description="Cards in the niche")
+    trend: Trend
+    trend_slope: float = Field(description="Change in share per month, relative to its mean")
+    growth: float = Field(description="Share growth over the trend window (0.3 = +30%)")
+
+
+class NicheDetail(Niche):
+    """A niche with its monthly series and example cards."""
+
+    months: list[NicheMonth]
+    example_cards: list[str] = Field(description="Card ids closest to the niche centre")
+
+
+class NicheGap(Strict):
+    """A niche where demand is high and supply is low, with the evidence that shows it.
+    Feeds the idea generator (M8) and the scorers (M9)."""
+
+    niche_id: str = Field(pattern=NICHE_ID)
+    niche_name: str
+    rank: int = Field(ge=1)
+    score: float = Field(description="Demand + growth minus supply, as percentile ranks")
+    demand: float = Field(ge=0, le=1, description="Attention per product, percentile rank")
+    supply: int = Field(ge=0, description="Products in the niche, last 24 months")
+    growth: float
+    evidence_ids: list[str] = Field(min_length=1)
+    reason: str
+
+
+class NicheMatch(Strict):
+    """How well an idea text fits a niche (share of its top search hits in that niche)."""
+
+    niche: Niche
+    weight: float = Field(ge=0, le=1)
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -316,4 +378,8 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "verdict": Verdict,
     "trace_record": TraceRecord,
     "source_item": SourceItem,
+    "niche": Niche,
+    "niche_detail": NicheDetail,
+    "niche_gap": NicheGap,
+    "niche_match": NicheMatch,
 }

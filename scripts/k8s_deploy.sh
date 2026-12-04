@@ -11,7 +11,7 @@ PROFILE="${MINIKUBE_PROFILE:-ideagate}"
 CONTEXT="${KUBE_CONTEXT:-ideagate}"
 NS=idea-validator
 TAG="${TAG:-$(git rev-parse --short=7 HEAD)}"
-SERVICES=(verdict profiles traces tools scouts kb orchestrator gateway ui)
+SERVICES=(verdict profiles traces tools scouts kb analyst orchestrator gateway ui)
 # Git Bash on Windows rewrites arguments that start with "/" into Windows paths, which
 # would turn `get --raw /readyz` into a request for C:/Program Files/Git/readyz.
 export MSYS_NO_PATHCONV=1
@@ -60,6 +60,7 @@ config_map() {  # config_map <name> <file in config/>
 config_map verdict-rules verdict.yaml
 config_map tools-config tools.yaml
 config_map scouts-config scouts.yaml
+config_map analyst-config analyst.yaml
 
 # A throw-away overlay pins every image to this commit's tag (never only `latest`).
 {

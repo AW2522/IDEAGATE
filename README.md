@@ -58,6 +58,7 @@ Running services (local ports):
 | M4 Scouts (internal) | http://localhost:8004 | http://localhost:8004/docs |
 | M5 Tool Layer (internal; the only service that reaches the internet) | http://localhost:8005 | http://localhost:8005/docs |
 | M6 Knowledge Base (internal; hybrid search, ingestion) | http://localhost:8006 | http://localhost:8006/docs |
+| M7 Niche and Trend Analyst (internal) | http://localhost:8007 | http://localhost:8007/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
 | M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
@@ -153,6 +154,26 @@ The gate uses a frozen sample of 540 real items and 24 labelled queries in
 0.02 below [baseline.json](eval/retrieval/baseline.json). After a deliberate improvement, run
 it with `--write-baseline` and commit the new baseline with the change. The labels were
 drafted by AI from pooled candidates and should be reviewed by the team.
+
+## Niches, trends and gaps (M7)
+
+The analyst groups the cards into **niches** by meaning (k-means on the card embeddings M6
+already stored; the number of niches is chosen by the silhouette score), names each niche
+after its most distinctive words, builds a 24-month series per niche, labels it
+**rising / flat / saturated**, and lists **gaps**: niches with much attention (Hacker News
+points and comments, GitHub stars) and growth but few products. Every gap cites evidence
+ids for M8 and M9. Trends use each niche's *share* of every source's launches, so deeper
+scouting of recent months does not look like growth ([ADR 0009](docs/decisions/0009-niche-and-trend-analysis.md)).
+Settings are in `config/analyst.yaml`.
+
+```bash
+docker compose run --rm analyst python -m analyst_service.analyze   # what the CronJob runs
+curl localhost:8007/niches?trend=rising                  # named niches with their trend
+curl localhost:8007/niches/niche_1a2b3c4d                # monthly series + example cards
+curl localhost:8007/gaps                                 # ranked gaps with evidence ids
+curl -X POST localhost:8007/niches/match -H 'content-type: application/json' \
+  -d '{"text": "flashcards for exam revision"}'          # niches that fit an idea (uses M6)
+```
 
 ## Kubernetes (minikube)
 

@@ -225,3 +225,82 @@ class IngestRun(Base):
     duplicates: Mapped[int] = mapped_column(Integer, default=0)
     chunks_embedded: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class AnalysisRun(Base):
+    """One run of the niche and trend analysis (M7): how many cards it clustered, the
+    number of niches chosen (k) and how many niches were kept, created or retired."""
+
+    __tablename__ = "analysis_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16))  # running | ok | failed
+    config_version: Mapped[str] = mapped_column(String(32))
+    cards: Mapped[int] = mapped_column(Integer, default=0)
+    k: Mapped[int] = mapped_column(Integer, default=0)
+    silhouette: Mapped[float | None] = mapped_column(Float)
+    niches_kept: Mapped[int] = mapped_column(Integer, default=0)
+    niches_new: Mapped[int] = mapped_column(Integer, default=0)
+    niches_retired: Mapped[int] = mapped_column(Integer, default=0)
+    gaps: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class Niche(Base):
+    """A cluster of idea cards with a name from its most distinctive words. A niche keeps
+    its id across runs while its centroid stays close; retired niches stay (active = 0)
+    so old references still resolve."""
+
+    __tablename__ = "niches"
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    keywords: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    size: Mapped[int] = mapped_column(Integer)
+    trend: Mapped[str] = mapped_column(String(16))  # rising | flat | saturated
+    trend_slope: Mapped[float] = mapped_column(Float)
+    growth: Mapped[float] = mapped_column(Float)
+    centroid: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+    active: Mapped[int] = mapped_column(Integer, index=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("analysis_runs.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class CardNiche(Base):
+    """Which niche a card belongs to (one niche per card) and how close it is."""
+
+    __tablename__ = "card_niches"
+    card_id: Mapped[str] = mapped_column(
+        ForeignKey("idea_cards.id", ondelete="CASCADE"), primary_key=True
+    )
+    niche_id: Mapped[str] = mapped_column(ForeignKey("niches.id"), index=True)
+    similarity: Mapped[float] = mapped_column(Float)
+
+
+class NicheStat(Base):
+    """One month of one niche: products launched, Hacker News attention (points +
+    comments) and the niche's share of all launches that month (averaged per source)."""
+
+    __tablename__ = "niche_stats"
+    niche_id: Mapped[str] = mapped_column(ForeignKey("niches.id"), primary_key=True)
+    month: Mapped[date] = mapped_column(Date, primary_key=True)
+    launches: Mapped[int] = mapped_column(Integer)
+    mentions: Mapped[int] = mapped_column(Integer)
+    share: Mapped[float] = mapped_column(Float)
+
+
+class NicheGap(Base):
+    """A niche with more demand than supply, with the evidence ids that show it. Feeds the
+    idea generator (M8) and the scorers (M9)."""
+
+    __tablename__ = "niche_gaps"
+    niche_id: Mapped[str] = mapped_column(ForeignKey("niches.id"), primary_key=True)
+    rank: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float] = mapped_column(Float)
+    demand: Mapped[float] = mapped_column(Float)
+    supply: Mapped[int] = mapped_column(Integer)
+    growth: Mapped[float] = mapped_column(Float)
+    evidence_ids: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    reason: Mapped[str] = mapped_column(Text)
+    run_id: Mapped[int] = mapped_column(ForeignKey("analysis_runs.id"))

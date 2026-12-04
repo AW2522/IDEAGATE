@@ -108,6 +108,16 @@ services:
     ports: ["8006:8000"]
     depends_on: [profiles]
 
+  # M7 niches, trends and gaps. Run an analysis with
+  #   docker compose run --rm analyst python -m analyst_service.analyze
+  analyst:
+    build: { context: ., dockerfile: services/analyst/Dockerfile }
+    env_file: .env              # DATABASE_URL
+    environment:
+      KB_URL: http://kb:8000
+    ports: ["8007:8000"]
+    depends_on: [profiles, kb]
+
 volumes:
   pgdata:
   tracedata:
