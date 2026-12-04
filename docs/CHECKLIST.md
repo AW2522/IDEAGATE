@@ -114,9 +114,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Input rail; approval above budget *(`POST /screen` before retrieval; budget stop with approval in M3)*
 
 ### M8 Idea Generator agents
-- [ ] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds)
-- [ ] Every idea cites its gap evidence; ideas defeated with evidence are dropped
-- [ ] Ideas fit the profile; no renamed copies of existing products
+- [x] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds) *(M12 checks every objection; live on compose)*
+- [x] Every idea cites its gap evidence; ideas defeated with evidence are dropped *(foreign ids rejected by code; replay tests)*
+- [x] Ideas fit the profile; no renamed copies of existing products *(profile and interests in the prompt and gap choice; Skeptic compares with similar products; survivors are validated)*
 
 ### User stories (Description Section 2)
 - [ ] U1 Sign up, log in, save a profile that changes later recommendations

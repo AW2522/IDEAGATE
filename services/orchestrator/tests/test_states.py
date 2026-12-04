@@ -38,7 +38,7 @@ def test_validate_happy_path() -> None:
 
 
 def test_discover_happy_path() -> None:
-    assert walk(Workflow.DISCOVER) == [S.SCOUTING, S.ANALYSING, S.GENERATING, S.DONE]
+    assert walk(Workflow.DISCOVER) == [S.SCOUTING, S.ANALYSING, S.GENERATING, S.VALIDATING, S.DONE]
 
 
 def test_reruns_only_contain_the_changed_steps() -> None:

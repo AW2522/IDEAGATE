@@ -53,7 +53,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     analyst_url = env("ANALYST_URL", "").rstrip("/")
     analyst = httpx.AsyncClient(base_url=analyst_url, timeout=10) if analyst_url else None
-    llm = OpenAICompatClient(llm_http, model, env("LLM_REASONING_EFFORT", "low"))
+    llm = OpenAICompatClient(
+        llm_http,
+        model,
+        env("LLM_REASONING_EFFORT", "low"),
+        int(env("LLM_MAX_CONCURRENT", "3")),
+    )
     prices = Prices(float(env("LLM_PRICE_IN_PER_M", "0")), float(env("LLM_PRICE_OUT_PER_M", "0")))
     app.state.scorer = Scorer(llm, rubrics, prices)
     app.state.analyst = analyst

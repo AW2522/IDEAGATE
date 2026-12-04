@@ -69,7 +69,7 @@ def wait_ready(base: str, seconds: int = 90) -> None:
 
 def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
     wanted = set(states) | {"done", "failed", "cancelled", "needs_approval"}
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 900  # Discover: debate + one Validate per idea
     while True:
         code, run = call(f"{api}/runs/{run_id}", token=token)
         if code == 200 and run["state"] in wanted:
@@ -144,6 +144,8 @@ def main(base: str) -> int:
     run = wait_run(api, run["run_id"], token)
     ideas = (run.get("result") or {}).get("ideas", [])
     expect("discover finished with ideas", run["state"] == "done" and ideas, f"{len(ideas)} ideas")
+    ranked = [f"{i.get('verdict')} {i.get('score')}: {i['title']}" for i in ideas]
+    expect("ideas validated and ranked", all(i.get("verdict") for i in ideas), ranked)
     code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
     scouts = [s for s in trace["steps"] if str(s.get("tool") or "").startswith("scout.")]
     expect("scouts ran", code == 200 and len(scouts) == 3, [s.get("output") for s in scouts])

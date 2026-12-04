@@ -20,6 +20,8 @@ class Settings:
     scouts_url: str  # empty: Discover uses stub scouts (M4 not deployed)
     kb_url: str  # empty: Validate uses the stub retriever (M6 not deployed)
     scorers_url: str  # empty: Validate uses stub scorers (M9 not deployed)
+    analyst_url: str  # empty: stub niche analyst (M7 not deployed)
+    generator_url: str  # empty: stub generator (M8 not deployed)
     critic_url: str  # empty: stub critic and no input rail (M12 not deployed)
     rubrics_version: str  # rubric set of the M9 scorers (rubrics/set.yaml)
     upstream_timeout_seconds: float
@@ -36,6 +38,8 @@ def get_settings() -> Settings:
         scouts_url=env("SCOUTS_URL", ""),
         kb_url=env("KB_URL", ""),
         scorers_url=env("SCORERS_URL", ""),
+        analyst_url=env("ANALYST_URL", ""),
+        generator_url=env("GENERATOR_URL", ""),
         critic_url=env("CRITIC_URL", ""),
         rubrics_version=env("RUBRICS_VERSION", "r1"),
         upstream_timeout_seconds=float(env("UPSTREAM_TIMEOUT_SECONDS", "10")),

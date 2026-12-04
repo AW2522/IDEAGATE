@@ -452,6 +452,49 @@ class ScreenResponse(Strict):
     redactions: int = Field(default=0, ge=0)
 
 
+# ------------------------------------------------------- M8 idea generator
+
+
+class GenerateRequest(Strict):
+    """POST /generate on M8: ideas for this student from the M7 gaps, after a debate."""
+
+    profile: StudentProfile
+    trends: list[str] = Field(default_factory=list, max_length=30, description="Scout titles")
+    count: int = Field(default=3, ge=1, le=5)
+
+
+class GeneratedIdea(Strict):
+    title: str = Field(min_length=3, max_length=200)
+    text: str = Field(min_length=10, max_length=2000)
+    niche_id: str = Field(pattern=NICHE_ID)
+    niche_name: str
+    evidence_ids: list[str] = Field(min_length=1, description="Gap evidence the idea answers")
+    round: int = Field(ge=1, le=3, description="Debate round in which the idea survived")
+    objections_rejected: int = Field(default=0, ge=0)
+    objections_accepted: int = Field(default=0, ge=0, description="Accepted but not fatal")
+
+
+class DebateEvent(Strict):
+    """One step of the debate, for the trace and the UI."""
+
+    round: int = Field(ge=1)
+    agent: Literal["gap_analyst", "ideator", "skeptic", "critic"]
+    idea: str = ""
+    outcome: str
+    detail: str = ""
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class GenerateResponse(Strict):
+    ideas: list[GeneratedIdea]
+    dropped: int = Field(ge=0, description="Ideas defeated with evidence or failing the rules")
+    rounds: int = Field(ge=0)
+    log: list[DebateEvent]
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0)
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -476,4 +519,6 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "check_response": CheckResponse,
     "screen_request": ScreenRequest,
     "screen_response": ScreenResponse,
+    "generate_request": GenerateRequest,
+    "generate_response": GenerateResponse,
 }

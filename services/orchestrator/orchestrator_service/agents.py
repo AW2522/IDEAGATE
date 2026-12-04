@@ -26,6 +26,8 @@ from ideagate_common.schemas import (
     EstimateRequest,
     EstimateResponse,
     EvidenceItem,
+    GenerateRequest,
+    GenerateResponse,
     Objection,
     ScoreRequest,
     ScoreResponse,
@@ -69,6 +71,7 @@ class Agent(ABC, Generic[C, T]):
     kind: StepKind = "llm_call"
     tool: str | None = None
     estimate: Usage = Usage(steps=1)
+    timeout_factor: float = 1.0  # x the policy timeout, for agents that chain model calls
 
     @abstractmethod
     async def run(self, ctx: C) -> AgentOutput[T]: ...
@@ -96,6 +99,8 @@ class Trend:
 class IdeaDraft:
     title: str
     text: str
+    niche: str = ""
+    evidence_ids: tuple[str, ...] = ()
 
 
 @dataclass
@@ -183,6 +188,7 @@ class HttpScorer(Agent[ValidateContext, DimensionScore]):
     kind: StepKind = "llm_call"
     # Measured on compose: ~1,450 tokens per score (prompt with rubric + up to 10 quotes).
     estimate: Usage = Usage(steps=1, tokens=1600, cost_usd=0.0003)
+    timeout_factor: float = 4.0  # may wait out the model's per-minute token limit
 
     def __init__(self, dimension: Dimension, client: httpx.AsyncClient) -> None:
         self.dimension = dimension
@@ -211,6 +217,7 @@ class HttpEstimator(Agent[ValidateContext, float]):
 
     name = "estimator"
     estimate: Usage = Usage(steps=1, tokens=500, cost_usd=0.0001)
+    timeout_factor: float = 4.0
 
     def __init__(self, client: httpx.AsyncClient) -> None:
         self.client = client
@@ -333,6 +340,7 @@ class HttpCritic(Agent[ValidateContext, list[Objection]]):
 
     name = "critic"
     estimate: Usage = Usage(steps=1, tokens=800, cost_usd=0.0002)
+    timeout_factor: float = 3.0
 
     def __init__(self, client: httpx.AsyncClient) -> None:
         self.client = client
@@ -453,6 +461,51 @@ class StubGenerator(Agent[DiscoverContext, list[IdeaDraft]]):
             for niche in ctx.niches
         ]
         return AgentOutput(drafts, 800, 300, model=STUB_MODEL, summary=f"{len(drafts)} ideas")
+
+
+class HttpNicheAnalyst(Agent[DiscoverContext, list[str]]):
+    """The real M7: the current gaps (high demand, low supply) by name."""
+
+    name = "niche_analyst"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m7.gaps"
+    estimate: Usage = Usage(steps=1)
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[str]]:
+        response = await self.client.get("/gaps", params={"limit": 10})
+        response.raise_for_status()
+        names = [str(g["niche_name"]) for g in response.json()]
+        return AgentOutput(names, summary=f"{len(names)} gaps: " + "; ".join(names[:3]))
+
+
+class HttpGenerator(Agent[DiscoverContext, list[IdeaDraft]]):
+    """The real M8: Gap Analyst, Ideator, Skeptic and Critic debate (at most 3 rounds).
+    Only ideas that survive with their gap evidence come back."""
+
+    name = "generator"
+    # Measured on compose: about 6,000-12,000 tokens for 3 ideas over 1-2 rounds.
+    estimate: Usage = Usage(steps=1, tokens=10000, cost_usd=0.002)
+    timeout_factor: float = 10.0  # up to 3 rounds of Ideator, Skeptic and Critic calls
+    COUNT = 3
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[IdeaDraft]]:
+        body = GenerateRequest(
+            profile=ctx.profile, trends=[t.name[:200] for t in ctx.trends[:30]], count=self.COUNT
+        )
+        response = await self.client.post("/generate", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = GenerateResponse.model_validate(response.json())
+        drafts = [
+            IdeaDraft(i.title, i.text, i.niche_name, tuple(i.evidence_ids)) for i in out.ideas
+        ]
+        summary = f"{len(drafts)} ideas survived, {out.dropped} dropped, {out.rounds} round(s)"
+        return AgentOutput(drafts, out.tokens_in, out.tokens_out, out.cost_usd, summary=summary)
 
 
 # ---------------------------------------------------------------- the set

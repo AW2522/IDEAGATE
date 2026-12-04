@@ -45,13 +45,14 @@ async def call_agent(
     input_summary: str = "",
     parent_step: int | None = None,
 ) -> AgentOutput[T]:
+    timeout_s = policy.timeout_s * agent.timeout_factor
     for attempt in range(policy.retries + 1):
         start = time.perf_counter()
         try:
-            out = await asyncio.wait_for(agent.run(ctx), timeout=policy.timeout_s)
+            out = await asyncio.wait_for(agent.run(ctx), timeout=timeout_s)
         except Exception as exc:  # a timeout or any agent error: trace it, maybe retry
             error = (
-                f"timeout after {policy.timeout_s}s"
+                f"timeout after {timeout_s}s"
                 if isinstance(exc, TimeoutError)
                 else f"{type(exc).__name__}: {exc}"
             )
