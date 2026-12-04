@@ -160,13 +160,14 @@ def main() -> int:
         table.append(summarise(ep.name, rows, cost))
         print(json.dumps(table[-1]), flush=True)
 
-    (RESULTS / "comparison.json").write_text(json.dumps(table, indent=2) + "\n", encoding="utf-8")
+    write = {"encoding": "utf-8", "newline": "\n"}
+    (RESULTS / "comparison.json").write_text(json.dumps(table, indent=2) + "\n", **write)
     columns = ["model", "n", "mae", "within_1", "abstain_agreement", "valid_json",
                "real_evidence", "latency_s", "cost_per_score_usd"]  # fmt: skip
     lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
     for t in table:
         lines.append("| " + " | ".join(str(t[c]) for c in columns) + " |")
-    (RESULTS / "comparison.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RESULTS / "comparison.md").write_text("\n".join(lines) + "\n", **write)
     print("\n".join(lines))
     return 0
 
