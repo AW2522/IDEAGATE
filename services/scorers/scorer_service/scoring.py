@@ -96,6 +96,21 @@ def _profile_block(p: StudentProfile) -> str:
     )
 
 
+def build_prompt(
+    rubric_text: str, req: ScoreRequest, features: dict[str, float]
+) -> tuple[str, str]:
+    """The exact system and user messages of one score. Shared by M9, the fine-tuning
+    dataset (M10t) and the fine-tuned model (M10), so all three see the same format."""
+    system = SYSTEM.format(rubric=rubric_text)
+    user = (
+        f"IDEA: {' '.join(req.idea_text.split())}\n"
+        f"STUDENT: {_profile_block(req.profile)}\n"
+        f"FEATURES: {json.dumps(features)}\n"
+        f"EVIDENCE:\n{_evidence_block(req.evidence[:MAX_EVIDENCE])}"
+    )
+    return system, user
+
+
 class Scorer:
     def __init__(self, llm: LLMClient, rubrics: RubricSet, prices: Prices | None = None) -> None:
         self.llm = llm
@@ -121,13 +136,7 @@ class Scorer:
         if not req.evidence:
             return abstain("no evidence retrieved: nothing to cite")
         known = {e.evidence_id for e in req.evidence[:MAX_EVIDENCE]}
-        system = SYSTEM.format(rubric=rubric.prompt_text())
-        user = (
-            f"IDEA: {' '.join(req.idea_text.split())}\n"
-            f"STUDENT: {_profile_block(req.profile)}\n"
-            f"FEATURES: {json.dumps(features)}\n"
-            f"EVIDENCE:\n{_evidence_block(req.evidence[:MAX_EVIDENCE])}"
-        )
+        system, user = build_prompt(rubric.prompt_text(), req, features)
         answer: ModelScore | None = None
         problem = ""
         for _ in range(2):  # one retry on invalid output
