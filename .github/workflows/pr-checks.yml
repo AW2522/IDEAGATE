@@ -113,7 +113,9 @@ jobs:
           curl --proto =https --tlsv1.2 -sSfL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
             | tar -xz kubeconform
       - name: Render and validate Kubernetes manifests
-        run: kubectl kustomize k8s | ./kubeconform -strict -summary -
+        run: |
+          kubectl kustomize k8s | ./kubeconform -strict -summary -
+          ./kubeconform -strict -summary k8s/jobs/
 
   docker:
     runs-on: ubuntu-latest

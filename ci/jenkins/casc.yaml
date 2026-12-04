@@ -28,6 +28,8 @@ jobs:
             triggers {
               // Webhooks cannot reach a laptop, so Jenkins polls GitHub every 5 minutes.
               pollSCM { scmpoll_spec('H/5 * * * *') }
+              // Nightly build: deploys main and runs the full evaluation stage.
+              cron { spec('H 2 * * *') }
             }
           }
         }

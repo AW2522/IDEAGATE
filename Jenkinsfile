@@ -1,6 +1,7 @@
 // IdeaGate delivery pipeline (runs in the Jenkins container from ci/jenkins/).
 // checkout -> build images tagged by commit SHA -> push to the registry -> load into the
-// cluster -> deploy -> smoke test. Any failing stage stops the pipeline.
+// cluster -> deploy -> smoke test (rolled back if it fails) -> nightly evaluation.
+// Any failing stage stops the pipeline.
 // GitHub Actions (.github/workflows/pr-checks.yml) does lint, types, tests and image scans on
 // every pull request; this pipeline delivers what was merged.
 pipeline {
@@ -21,6 +22,8 @@ pipeline {
     CLUSTER_NODE = 'ideagate'
     KUBE_CONTEXT = 'ideagate'
     SERVICES = 'verdict profiles traces tools scouts kb analyst scorers critic generator orchestrator gateway ui'
+    // Every image the pipeline builds: the services plus the evaluation Job's image.
+    IMAGES = "${SERVICES} eval"
   }
 
   stages {
@@ -39,9 +42,10 @@ pipeline {
         // One at a time: the laptop's Docker VM has little memory.
         sh '''
           set -eu
-          for s in $SERVICES; do
+          for s in $IMAGES; do
             echo "== building ideagate-$s:$TAG"
-            docker build -q -f "services/$s/Dockerfile" -t "ideagate-$s:$TAG" .
+            file="services/$s/Dockerfile"; [ "$s" = eval ] && file=eval/Dockerfile
+            docker build -q -f "$file" -t "ideagate-$s:$TAG" .
           done
         '''
       }
@@ -51,7 +55,7 @@ pipeline {
       steps {
         sh '''
           set -eu
-          for s in $SERVICES; do
+          for s in $IMAGES; do
             docker tag "ideagate-$s:$TAG" "$REGISTRY/ideagate-$s:$TAG"
             docker push -q "$REGISTRY/ideagate-$s:$TAG"
           done
@@ -64,7 +68,7 @@ pipeline {
         // Same as `minikube image load`: stream each image into the node's containerd store.
         sh '''
           set -eu
-          for s in $SERVICES; do
+          for s in $IMAGES; do
             docker save "ideagate-$s:$TAG" \
               | docker exec -i "$CLUSTER_NODE" ctr -n k8s.io images import - >/dev/null
             echo "   loaded ideagate-$s:$TAG"
@@ -83,6 +87,25 @@ pipeline {
       steps {
         sh 'bash scripts/k8s_smoke.sh'
       }
+      post {
+        // A release that fails its smoke test does not stay: go back to the previous one.
+        failure {
+          sh '''
+            for s in $SERVICES; do
+              kubectl --context "$KUBE_CONTEXT" -n idea-validator rollout undo "deploy/$s" || true
+            done
+          '''
+        }
+      }
+    }
+
+    stage('Nightly evaluation') {
+      // Only the nightly timer build runs the full evaluation (Project Guide 8.2):
+      // the retrieval quality gate as a Kubernetes Job, compared with the stored baseline.
+      when { triggeredBy 'TimerTrigger' }
+      steps {
+        sh 'bash scripts/k8s_eval.sh'
+      }
     }
   }
 
@@ -92,7 +115,7 @@ pipeline {
     always {
       // Free disk: the images stay in the registry and in the cluster.
       sh '''
-        for s in $SERVICES; do
+        for s in $IMAGES; do
           docker rmi "$REGISTRY/ideagate-$s:${TAG:-none}" >/dev/null 2>&1 || true
         done
       '''

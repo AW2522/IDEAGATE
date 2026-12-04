@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -140,6 +141,12 @@ def main(base: str) -> int:
     expect("verdict saved", code == 200 and body["run_id"] == run["run_id"], code)
     code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
     expect("trace stored", code == 200 and len(trace["steps"]) > 10, f"{len(trace['steps'])} steps")
+
+    if os.environ.get("SMOKE_SKIP_DISCOVER") == "1":
+        # CI: a Discover run makes ~50 model calls; the free tier's daily quota is shared.
+        print("skip   discover run (SMOKE_SKIP_DISCOVER=1)")
+        print("END-TO-END SMOKE TEST PASSED")
+        return 0
 
     # M3 + M4 + M5: a Discover run; the scouts query the public sources through M5.
     code, run = call(f"{api}/runs/discover", "POST", {}, token)
