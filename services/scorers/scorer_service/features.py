@@ -66,6 +66,89 @@ def _overlap(a: str, b: str) -> float:
     return len(wa & wb) / len(wa | wb) if wa and wb else 0.0
 
 
+class _Ctx:
+    """What every dimension's features are computed from."""
+
+    def __init__(self, idea: str, profile: StudentProfile, evidence: list[EvidenceItem],
+                 niche: NicheSignal) -> None:  # fmt: skip
+        self.idea = idea
+        self.profile = profile
+        self.evidence = evidence
+        self.niche = niche
+        self.n_sources = len({e.card_id for e in evidence})
+        self.n_platforms = len({e.source for e in evidence})
+        self.skills = {s.lower() for s in profile.skills}
+        self.idea_tech = set(_mentions(idea, TECH_WORDS))
+
+
+def _demand(c: _Ctx) -> dict[str, float]:
+    complaints = sum(1 for e in c.evidence if _mentions(e.quote, PAIN_WORDS))
+    base = {0: 0.0, 1: 1.0, 2: 2.5, 3: 2.5, 4: 3.5}.get(c.n_sources, 4.0)
+    bonus = 0.5 * (c.n_platforms >= 2) + 0.5 * (c.niche.growth > 0.1) + 0.5 * (complaints >= 2)
+    return {"n_sources": c.n_sources, "n_platforms": c.n_platforms,
+            "complaint_count": complaints, "trend_growth": round(c.niche.growth, 3),
+            "feature_score": _clamp(base + bonus if c.n_sources else 0)}  # fmt: skip
+
+
+def _competition(c: _Ctx) -> dict[str, float]:
+    score = 5 - min(4.0, c.n_sources / 2.5) - 1.0 * c.niche.saturated
+    return {"n_similar": c.n_sources, "niche_size": c.niche.size,
+            "niche_saturated": float(c.niche.saturated),
+            "feature_score": _clamp(score)}  # fmt: skip
+
+
+def _differentiation(c: _Ctx) -> dict[str, float]:
+    max_overlap = max((_overlap(c.idea, e.quote) for e in c.evidence), default=0.0)
+    return {"max_overlap": round(max_overlap, 3), "n_similar": c.n_sources,
+            "feature_score": _clamp(1 + 4 * (1 - min(1.0, max_overlap * 2)))}  # fmt: skip
+
+
+def _hours_base(hours: float) -> float:
+    if hours >= 300:
+        return 4.0
+    if hours >= 150:
+        return 3.0
+    return 2.0
+
+
+def _feasibility(c: _Ctx) -> dict[str, float]:
+    hours = c.profile.total_hours
+    needs_gpu = bool(_mentions(c.idea, GPU_WORDS))
+    compute_ok = not (needs_gpu and c.profile.compute is Compute.LAPTOP)
+    overlap = len(c.idea_tech & c.skills) / len(c.idea_tech) if c.idea_tech else 0.5
+    score = _hours_base(hours) + (overlap >= 0.5) - (not compute_ok)
+    return {"total_hours": hours, "skill_overlap": round(overlap, 2),
+            "needs_gpu": float(needs_gpu), "compute_ok": float(compute_ok),
+            "feature_score": _clamp(score)}  # fmt: skip
+
+
+def _risk(c: _Ctx) -> dict[str, float]:
+    flags = [k for k, terms in RISK_TERMS.items() if _mentions(c.idea, terms)]
+    regulated = len(REGULATED.intersection(flags))
+    return {"risk_flags": len(flags), "handles_personal_data": float("personal_data" in flags),
+            "regulated_domain": float(regulated > 0),
+            "feature_score": _clamp(5 - len(flags) - 0.5 * regulated)}  # fmt: skip
+
+
+def _learning(c: _Ctx) -> dict[str, float]:
+    new = c.idea_tech - c.skills
+    overlap = len(c.idea_tech & c.skills) / len(c.idea_tech) if c.idea_tech else 0.0
+    fits_goal = c.profile.goal in (Goal.PORTFOLIO, Goal.COURSE_PROJECT)
+    return {"new_skills": len(new), "skill_overlap": round(overlap, 2),
+            "goal_portfolio": float(fits_goal),
+            "feature_score": _clamp(2.5 + 0.75 * min(2, len(new)) + 0.5 * fits_goal)}  # fmt: skip
+
+
+_BY_DIMENSION = {
+    Dimension.DEMAND_PAIN: _demand,
+    Dimension.COMPETITION: _competition,
+    Dimension.DIFFERENTIATION: _differentiation,
+    Dimension.FEASIBILITY: _feasibility,
+    Dimension.RISK: _risk,
+    Dimension.LEARNING: _learning,
+}
+
+
 def compute(
     dimension: Dimension,
     idea: str,
@@ -74,50 +157,5 @@ def compute(
     niche: NicheSignal,
 ) -> dict[str, float]:
     """The rubric's features for one dimension, always including `feature_score`."""
-    n_evidence = len(evidence)
-    n_sources = len({e.card_id for e in evidence})
-    n_platforms = len({e.source for e in evidence})
-    skills = {s.lower() for s in profile.skills}
-    idea_tech = set(_mentions(idea, TECH_WORDS))
-    f: dict[str, float] = {"n_evidence": n_evidence}
-
-    if dimension is Dimension.DEMAND_PAIN:
-        complaints = sum(1 for e in evidence if _mentions(e.quote, PAIN_WORDS))
-        base = {0: 0.0, 1: 1.0, 2: 2.5, 3: 2.5, 4: 3.5}.get(n_sources, 4.0)
-        bonus = 0.5 * (n_platforms >= 2) + 0.5 * (niche.growth > 0.1) + 0.5 * (complaints >= 2)
-        f |= {"n_sources": n_sources, "n_platforms": n_platforms,
-              "complaint_count": complaints, "trend_growth": round(niche.growth, 3),
-              "feature_score": _clamp(base + bonus if n_sources else 0)}  # fmt: skip
-    elif dimension is Dimension.COMPETITION:
-        score = 5 - min(4.0, n_sources / 2.5) - 1.0 * niche.saturated
-        f |= {"n_similar": n_sources, "niche_size": niche.size,
-              "niche_saturated": float(niche.saturated),
-              "feature_score": _clamp(score)}  # fmt: skip
-    elif dimension is Dimension.DIFFERENTIATION:
-        max_overlap = max((_overlap(idea, e.quote) for e in evidence), default=0.0)
-        f |= {"max_overlap": round(max_overlap, 3), "n_similar": n_sources,
-              "feature_score": _clamp(1 + 4 * (1 - min(1.0, max_overlap * 2)))}  # fmt: skip
-    elif dimension is Dimension.FEASIBILITY:
-        hours = profile.total_hours
-        needs_gpu = bool(_mentions(idea, GPU_WORDS))
-        compute_ok = not (needs_gpu and profile.compute is Compute.LAPTOP)
-        overlap = len(idea_tech & skills) / len(idea_tech) if idea_tech else 0.5
-        base = 4.0 if hours >= 300 else 3.0 if hours >= 150 else 2.0
-        score = base + (overlap >= 0.5) - (not compute_ok)
-        f |= {"total_hours": hours, "skill_overlap": round(overlap, 2),
-              "needs_gpu": float(needs_gpu), "compute_ok": float(compute_ok),
-              "feature_score": _clamp(score)}  # fmt: skip
-    elif dimension is Dimension.RISK:
-        flags = [k for k, terms in RISK_TERMS.items() if _mentions(idea, terms)]
-        regulated = len(REGULATED.intersection(flags))
-        f |= {"risk_flags": len(flags), "handles_personal_data": float("personal_data" in flags),
-              "regulated_domain": float(regulated > 0),
-              "feature_score": _clamp(5 - len(flags) - 0.5 * regulated)}  # fmt: skip
-    else:  # LEARNING
-        new = idea_tech - skills
-        overlap = len(idea_tech & skills) / len(idea_tech) if idea_tech else 0.0
-        fits_goal = profile.goal in (Goal.PORTFOLIO, Goal.COURSE_PROJECT)
-        f |= {"new_skills": len(new), "skill_overlap": round(overlap, 2),
-              "goal_portfolio": float(fits_goal),
-              "feature_score": _clamp(2.5 + 0.75 * min(2, len(new)) + 0.5 * fits_goal)}  # fmt: skip
-    return f
+    ctx = _Ctx(idea, profile, evidence, niche)
+    return {"n_evidence": len(evidence)} | _BY_DIMENSION[dimension](ctx)

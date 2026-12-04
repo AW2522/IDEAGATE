@@ -88,9 +88,12 @@ class ReplayClient:
         self.responses = list(responses)
         self.model = model
         self.calls: list[tuple[str, str]] = []
+        self.last_max_tokens = 0
 
     async def complete(self, system: str, user: str, max_tokens: int) -> Completion:
+        await asyncio.sleep(0)  # behave like a real call: yield to the event loop
         self.calls.append((system, user))
+        self.last_max_tokens = max_tokens
         if not self.responses:
             raise LLMError("no recorded response left")
         item = self.responses.pop(0)
