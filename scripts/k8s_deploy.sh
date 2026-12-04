@@ -11,7 +11,7 @@ PROFILE="${MINIKUBE_PROFILE:-ideagate}"
 CONTEXT="${KUBE_CONTEXT:-ideagate}"
 NS=idea-validator
 TAG="${TAG:-$(git rev-parse --short=7 HEAD)}"
-SERVICES=(verdict profiles traces tools scouts kb analyst scorers critic orchestrator gateway ui)
+SERVICES=(verdict profiles traces tools scouts kb analyst scorers critic generator orchestrator gateway ui)
 # Git Bash on Windows rewrites arguments that start with "/" into Windows paths, which
 # would turn `get --raw /readyz` into a request for C:/Program Files/Git/readyz.
 export MSYS_NO_PATHCONV=1

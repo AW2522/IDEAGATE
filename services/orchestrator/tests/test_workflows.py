@@ -230,6 +230,14 @@ def test_discover_creates_generated_ideas(world: World) -> None:
     assert {i["idea_id"] for i in ideas} == generated
     called = agents_in(world.trace(run["run_id"]))
     assert {"scout.hn", "scout.github", "scout.yc", "niche_analyst", "generator"} <= set(called)
+    # Survivors went through Validate (one child run each) and are ranked by verdict.
+    order = {"GO": 0, "PIVOT": 1, "INSUFFICIENT_EVIDENCE": 2, "NO-GO": 3}
+    assert all(i["state"] == "done" and i["verdict"] in order for i in ideas)
+    keys = [(order[i["verdict"]], -i["score"]) for i in ideas]
+    assert keys == sorted(keys)
+    for idea in ideas:
+        child = world.m3.get(f"/runs/{idea['validate_run_id']}", params={"user_id": world.user_id})
+        assert child.json()["workflow"] == "validate"
 
 
 # ------------------------------------------------------------- access and errors

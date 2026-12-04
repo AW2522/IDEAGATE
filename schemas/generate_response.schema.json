@@ -1,0 +1,172 @@
+{
+  "$defs": {
+    "DebateEvent": {
+      "additionalProperties": false,
+      "description": "One step of the debate, for the trace and the UI.",
+      "properties": {
+        "round": {
+          "minimum": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "agent": {
+          "enum": [
+            "gap_analyst",
+            "ideator",
+            "skeptic",
+            "critic"
+          ],
+          "title": "Agent",
+          "type": "string"
+        },
+        "idea": {
+          "default": "",
+          "title": "Idea",
+          "type": "string"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "round",
+        "agent",
+        "outcome"
+      ],
+      "title": "DebateEvent",
+      "type": "object"
+    },
+    "GeneratedIdea": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "title": "Text",
+          "type": "string"
+        },
+        "niche_id": {
+          "pattern": "^niche_[a-f0-9]{8}$",
+          "title": "Niche Id",
+          "type": "string"
+        },
+        "niche_name": {
+          "title": "Niche Name",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "description": "Gap evidence the idea answers",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "round": {
+          "description": "Debate round in which the idea survived",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "objections_rejected": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Objections Rejected",
+          "type": "integer"
+        },
+        "objections_accepted": {
+          "default": 0,
+          "description": "Accepted but not fatal",
+          "minimum": 0,
+          "title": "Objections Accepted",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "text",
+        "niche_id",
+        "niche_name",
+        "evidence_ids",
+        "round"
+      ],
+      "title": "GeneratedIdea",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "ideas": {
+      "items": {
+        "$ref": "#/$defs/GeneratedIdea"
+      },
+      "title": "Ideas",
+      "type": "array"
+    },
+    "dropped": {
+      "description": "Ideas defeated with evidence or failing the rules",
+      "minimum": 0,
+      "title": "Dropped",
+      "type": "integer"
+    },
+    "rounds": {
+      "minimum": 0,
+      "title": "Rounds",
+      "type": "integer"
+    },
+    "log": {
+      "items": {
+        "$ref": "#/$defs/DebateEvent"
+      },
+      "title": "Log",
+      "type": "array"
+    },
+    "tokens_in": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens In",
+      "type": "integer"
+    },
+    "tokens_out": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens Out",
+      "type": "integer"
+    },
+    "cost_usd": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Cost Usd",
+      "type": "number"
+    }
+  },
+  "required": [
+    "ideas",
+    "dropped",
+    "rounds",
+    "log"
+  ],
+  "title": "GenerateResponse",
+  "type": "object"
+}

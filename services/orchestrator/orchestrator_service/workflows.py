@@ -533,7 +533,12 @@ class Orchestrator:
             except UpstreamError as exc:
                 log.warning("cache store failed: %s", exc)
             run.request = request
-            run.result = {"verdict": verdict.model_dump(mode="json"), "cached": False}
+            run.result = {
+                "verdict": verdict.model_dump(mode="json"),
+                "cached": False,
+                # The quotes behind the cited ids, for the verdict card's Evidence tab.
+                "evidence": [e.model_dump(mode="json") for e in ctx.evidence],
+            }
             return Event.STEP_DONE
 
         return {
@@ -580,7 +585,43 @@ class Orchestrator:
                     "m2.create_idea",
                     self.services.create_idea(run.user_id, draft.title, draft.text),
                 )
-                ideas.append({"idea_id": idea_id, "title": draft.title})
+                ideas.append(
+                    {
+                        "idea_id": idea_id,
+                        "title": draft.title,
+                        "niche": draft.niche,
+                        "evidence_ids": list(draft.evidence_ids),
+                    }
+                )
+            run.result = {"ideas": ideas}
+            return Event.STEP_DONE
+
+        async def validating() -> Event:
+            """Survivors go through Validate (one child run each), then the
+            ideas are ranked by verdict: GO first, then PIVOT, by score."""
+            ideas = (run.result or {}).get("ideas", [])
+            # One after another: a hosted model's per-minute token limit (Groq free tier:
+            # 8,000) cannot serve several Validate runs at once.
+            wait_s = self.settings.policy.timeout_s * 10
+            for idea in ideas:
+                child = await self.start_validate(run.user_id, idea["idea_id"], 1)
+                if child.task is not None:
+                    with contextlib.suppress(TimeoutError):
+                        await asyncio.wait_for(asyncio.shield(child.task), timeout=wait_s)
+                verdict = (child.result or {}).get("verdict") or {}
+                idea.update(
+                    validate_run_id=child.id,
+                    state=child.state.value,
+                    verdict=verdict.get("verdict"),
+                    score=verdict.get("score"),
+                )
+            ideas.sort(key=_rank_key)
+            await run.tracer.record(
+                agent="orchestrator",
+                kind="decision",
+                output="ranked: "
+                + "; ".join(f"{i['title']} = {i['verdict']} {i['score']}" for i in ideas)[:500],
+            )
             run.result = {"ideas": ideas}
             return Event.STEP_DONE
 
@@ -588,7 +629,16 @@ class Orchestrator:
             RunState.SCOUTING: (plan(agents.scouts), scouting),
             RunState.ANALYSING: (plan([agents.niche_analyst]), analysing),
             RunState.GENERATING: (plan([agents.generator]) + Usage(steps=3), generating),
+            RunState.VALIDATING: (Usage(steps=1), validating),
         }
+
+
+VERDICT_ORDER = {"GO": 0, "PIVOT": 1, "INSUFFICIENT_EVIDENCE": 2, "NO-GO": 3}
+
+
+def _rank_key(idea: dict[str, Any]) -> tuple[int, float]:
+    """GO before PIVOT before INSUFFICIENT_EVIDENCE before NO-GO; higher score first."""
+    return VERDICT_ORDER.get(idea.get("verdict") or "", 4), -(idea.get("score") or 0.0)
 
 
 def _scores_or_abstain(

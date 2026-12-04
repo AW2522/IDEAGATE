@@ -39,7 +39,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         headers={"Authorization": f"Bearer {key}"},
         timeout=float(env("LLM_TIMEOUT_SECONDS", "25")),
     )
-    app.state.checker = Checker(OpenAICompatClient(http, model, env("LLM_REASONING_EFFORT", "low")))
+    app.state.checker = Checker(
+        OpenAICompatClient(
+            http,
+            model,
+            env("LLM_REASONING_EFFORT", "low"),
+            int(env("LLM_MAX_CONCURRENT", "3")),
+        )
+    )
     app.state.prices = (
         float(env("LLM_PRICE_IN_PER_M", "0")),
         float(env("LLM_PRICE_OUT_PER_M", "0")),
