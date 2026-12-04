@@ -9,7 +9,7 @@ import { VerdictView } from "./VerdictView";
 
 const NEW = "__new__";
 
-export function ValidatePage({ route }: { route: Route }) {
+export function ValidatePage({ route }: Readonly<{ route: Route }>) {
   const runParam = route.params.get("run");
   const ideaParam = route.params.get("idea");
   const versionParam = Number(route.params.get("v") ?? "0");
@@ -98,7 +98,7 @@ export function ValidatePage({ route }: { route: Route }) {
       {!runParam && !saved && (
         <form className="panel" onSubmit={start} noValidate aria-label="Start a validation">
           <label className="field">
-            Idea
+            <span>Idea</span>
             <select value={pick} onChange={(e) => setPick(e.target.value)}>
               {ideas.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -111,18 +111,18 @@ export function ValidatePage({ route }: { route: Route }) {
           {pick === NEW && (
             <>
               <label className="field">
-                Title
+                <span>Title</span>
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
               </label>
               <label className="field">
-                Describe the idea
+                <span>Describe the idea</span>
                 <textarea value={text} onChange={(e) => setText(e.target.value)} />
               </label>
             </>
           )}
           <label className="row small" style={{ gap: 8 }}>
             <input type="checkbox" checked={useCache} onChange={(e) => setUseCache(e.target.checked)} />
-            Reuse a cached verdict if nothing changed
+            <span>Reuse a cached verdict if nothing changed</span>
           </label>
           {error && (
             <p role="alert" className="alert">

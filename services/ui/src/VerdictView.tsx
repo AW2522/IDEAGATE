@@ -39,7 +39,7 @@ interface Props {
   onNewVerdict?: (verdict: Verdict, runId: string) => void;
 }
 
-export function VerdictView({ title, verdict, evidence = [], runId, onNewVerdict }: Props) {
+export function VerdictView({ title, verdict, evidence = [], runId, onNewVerdict }: Readonly<Props>) {
   const [tab, setTab] = useState<TabId>("scores");
   const [dim, setDim] = useState<Dimension | "all">("all");
   const [trace, setTrace] = useState<TraceStep[] | null>(null);
@@ -120,16 +120,16 @@ export function VerdictView({ title, verdict, evidence = [], runId, onNewVerdict
               </button>
             ))}
           </div>
-          <div className="chips" role="group" aria-label="Dimension">
-            <span className="eyebrow" style={{ marginRight: 6 }}>
+          <fieldset className="chips">
+            <legend className="eyebrow" style={{ float: "left", marginRight: 6 }}>
               Dimension
-            </span>
+            </legend>
             {(["all", ...DIMENSIONS] as const).map((d) => (
               <button key={d} aria-pressed={dim === d} onClick={() => setDim(d)}>
                 {d === "all" ? "All" : DIMENSION_NAMES[d]}
               </button>
             ))}
-          </div>
+          </fieldset>
           <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label}>
             {tab === "overview" && <Overview verdict={verdict} scores={shown} />}
             {tab === "evidence" && <Evidence scores={shown} quotes={quotes} />}
@@ -162,7 +162,7 @@ export function VerdictView({ title, verdict, evidence = [], runId, onNewVerdict
 
 // ---------------------------------------------------------------- tabs
 
-function Overview({ verdict, scores }: { verdict: Verdict; scores: DimensionScore[] }) {
+function Overview({ verdict, scores }: Readonly<{ verdict: Verdict; scores: DimensionScore[] }>) {
   const total = Object.values(verdict.weights).reduce((a, b) => a + b, 0) || 1;
   return (
     <div className="stack">
@@ -213,10 +213,10 @@ function Overview({ verdict, scores }: { verdict: Verdict; scores: DimensionScor
 function Evidence({
   scores,
   quotes,
-}: {
+}: Readonly<{
   scores: DimensionScore[];
   quotes: Map<string, EvidenceItem>;
-}) {
+}>) {
   return (
     <div>
       {quotes.size === 0 && (
@@ -257,7 +257,7 @@ function Evidence({
   );
 }
 
-function Scores({ scores }: { scores: DimensionScore[] }) {
+function Scores({ scores }: Readonly<{ scores: DimensionScore[] }>) {
   return (
     <div>
       {scores.map((s) => (
@@ -291,7 +291,7 @@ function Scores({ scores }: { scores: DimensionScore[] }) {
   );
 }
 
-function Critic({ trace }: { trace: TraceStep[] | null }) {
+function Critic({ trace }: Readonly<{ trace: TraceStep[] | null }>) {
   if (trace === null) return <p className="muted small">Loading the critic's steps...</p>;
   const steps = trace.filter((s) => s.agent === "critic" || s.agent === "guard");
   return (
@@ -313,7 +313,7 @@ function Critic({ trace }: { trace: TraceStep[] | null }) {
   );
 }
 
-function TraceTab({ trace, dim }: { trace: TraceStep[] | null; dim: Dimension | "all" }) {
+function TraceTab({ trace, dim }: Readonly<{ trace: TraceStep[] | null; dim: Dimension | "all" }>) {
   if (trace === null) return <p className="muted small">Loading the trace...</p>;
   const steps = trace.filter((s) => dim === "all" || s.agent === `scorer.${dim}`);
   const tokens = steps.reduce((a, s) => a + (s.tokens_in ?? 0) + (s.tokens_out ?? 0), 0);
@@ -408,7 +408,7 @@ function WhatIf({
         </p>
       )}
       <label className="field">
-        Dimension
+        <span>Dimension</span>
         <select value={dim} onChange={(e) => setDim(e.target.value as Dimension)} style={{ color: "var(--ink)" }}>
           {DIMENSIONS.map((d) => (
             <option key={d} value={d}>
@@ -418,7 +418,7 @@ function WhatIf({
         </select>
       </label>
       <label className="field">
-        New score: {value.toFixed(1)} (now {current.toFixed(1)})
+        <span>New score: {value.toFixed(1)} (now {current.toFixed(1)})</span>
         <input
           type="range"
           min={0}
@@ -500,7 +500,7 @@ function ChallengeBox({
         The critic checks it against the evidence you cite. Accepted objections lower that score.
       </span>
       <label className="field">
-        Dimension
+        <span>Dimension</span>
         <select value={dim} onChange={(e) => setDim(e.target.value as Dimension)}>
           {DIMENSIONS.map((d) => (
             <option key={d} value={d}>
@@ -510,7 +510,7 @@ function ChallengeBox({
         </select>
       </label>
       <label className="field">
-        Claim
+        <span>Claim</span>
         <input value={claim} onChange={(e) => setClaim(e.target.value)} placeholder="Several products already do this…" />
       </label>
       <fieldset className="stack tight" style={{ border: 0, padding: 0, margin: 0 }}>

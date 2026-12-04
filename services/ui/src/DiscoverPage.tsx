@@ -3,9 +3,10 @@ import { useState } from "react";
 import { api, ApiError } from "./api";
 import { RunPanel, VerdictBadge } from "./components";
 import { navigate, type Route } from "./route";
+import { TERMINAL } from "./types";
 import { useRun } from "./useRun";
 
-export function DiscoverPage({ route }: { route: Route }) {
+export function DiscoverPage({ route }: Readonly<{ route: Route }>) {
   const runId = route.params.get("run");
   const { run, steps, error: runError, decide } = useRun(runId);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +26,9 @@ export function DiscoverPage({ route }: { route: Route }) {
   }
 
   const ideas = run?.result?.ideas ?? [];
+  const running = run !== null && !TERMINAL.includes(run.state);
+  let label = runId ? "Discover again" : "Discover ideas";
+  if (busy) label = "Starting...";
   return (
     <section className="page">
       <div className="row between">
@@ -36,8 +40,8 @@ export function DiscoverPage({ route }: { route: Route }) {
             survivor is validated. Takes a few minutes.
           </span>
         </div>
-        <button className="btn" onClick={start} disabled={busy || (run !== null && run.state !== "done" && run.state !== "failed" && run.state !== "cancelled")}>
-          {busy ? "Starting..." : runId ? "Discover again" : "Discover ideas"}
+        <button className="btn" onClick={start} disabled={busy || running}>
+          {label}
         </button>
       </div>
       {error && (

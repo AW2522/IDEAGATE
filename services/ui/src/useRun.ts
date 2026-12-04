@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, streamEvents } from "./api";
+import { api, checkedRunId, streamEvents } from "./api";
 import { type RunSnapshot, TERMINAL, type TraceStep } from "./types";
 
 export interface LiveStep {
@@ -35,6 +35,7 @@ export function useRun(runId: string | null) {
     if (!runId) return;
     const abort = new AbortController();
 
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
     const onStep = (s: Record<string, unknown>) =>
       setSteps((old) =>
         old.some((x) => x.step_id === s.step_id)
@@ -43,10 +44,10 @@ export function useRun(runId: string | null) {
               ...old,
               {
                 step_id: Number(s.step_id),
-                agent: String(s.agent ?? ""),
-                kind: String(s.kind ?? ""),
+                agent: text(s.agent),
+                kind: text(s.kind),
                 tool: (s.tool as string | null) ?? null,
-                output: String(s.output ?? ""),
+                output: text(s.output),
                 tokens: Number(s.tokens ?? 0),
                 cost_usd: Number(s.cost_usd ?? 0),
                 error: (s.error as string | null) ?? null,
@@ -54,12 +55,11 @@ export function useRun(runId: string | null) {
             ],
       );
 
-    async function poll(id: string) {
-      for (;;) {
-        const snap = await refresh(id);
-        if (!alive.current || TERMINAL.includes(snap.state)) return;
-        await new Promise((r) => setTimeout(r, 1500));
-      }
+    async function poll(id: string): Promise<void> {
+      const snap = await refresh(id);
+      if (!alive.current || TERMINAL.includes(snap.state)) return;
+      await new Promise((r) => setTimeout(r, 1500));
+      return poll(id);
     }
 
     async function follow(id: string) {
@@ -79,8 +79,8 @@ export function useRun(runId: string | null) {
         if (abort.signal.aborted) return;
         try {
           await poll(id); // no live stream: fall back to polling
-        } catch (e2) {
-          setError(e2 instanceof Error ? e2.message : String(err));
+        } catch (error_) {
+          setError(error_ instanceof Error ? error_.message : String(err));
         }
       }
       // The stored trace is the complete record (the live list may have started late).
@@ -105,7 +105,7 @@ export function useRun(runId: string | null) {
       }
     }
 
-    void follow(runId);
+    void follow(checkedRunId(runId));
     return () => {
       alive.current = false;
       abort.abort();
@@ -115,7 +115,7 @@ export function useRun(runId: string | null) {
   const decide = useCallback(
     async (approve: boolean) => {
       if (!runId) return;
-      await api(`/runs/${runId}/approval`, { method: "POST", body: { approve } });
+      await api(`/runs/${checkedRunId(runId)}/approval`, { method: "POST", body: { approve } });
       await refresh(runId);
     },
     [runId, refresh],

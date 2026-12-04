@@ -9,7 +9,7 @@ export const VERDICT_TEXT: Record<VerdictLabel, string> = {
   INSUFFICIENT_EVIDENCE: "Insufficient evidence",
 };
 
-export function Stamp({ verdict, score }: { verdict: VerdictLabel; score: number }) {
+export function Stamp({ verdict, score }: Readonly<{ verdict: VerdictLabel; score: number }>) {
   const long = verdict === "INSUFFICIENT_EVIDENCE";
   return (
     <div
@@ -26,7 +26,7 @@ export function Stamp({ verdict, score }: { verdict: VerdictLabel; score: number
   );
 }
 
-export function VerdictBadge({ verdict, score }: { verdict?: VerdictLabel | null; score?: number | null }) {
+export function VerdictBadge({ verdict, score }: Readonly<{ verdict?: VerdictLabel | null; score?: number | null }>) {
   if (!verdict) return <span className="badge muted">not validated</span>;
   return (
     <span className={`badge v-${verdict}`}>
@@ -36,7 +36,7 @@ export function VerdictBadge({ verdict, score }: { verdict?: VerdictLabel | null
   );
 }
 
-export function Bar({ value, max = 5, accent }: { value: number; max?: number; accent?: boolean }) {
+export function Bar({ value, max = 5, accent }: Readonly<{ value: number; max?: number; accent?: boolean }>) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className={accent ? "bar b" : "bar"} aria-hidden="true">
@@ -63,6 +63,16 @@ const STEP_NAMES: Partial<Record<RunState, string>> = {
   generating: "debate",
   validating: "validate",
 };
+
+function stepClass(done: boolean, now: boolean): string {
+  if (done) return "done";
+  return now ? "now" : "";
+}
+
+function dotClass(s: LiveStep): string {
+  if (s.error) return "dot err";
+  return s.kind === "decision" ? "dot decision" : "dot";
+}
 
 /** Live progress of a run: steps, spend against budget, the agent trace and the approval prompt (U3, U4). */
 export function RunPanel({
@@ -104,7 +114,7 @@ export function RunPanel({
       </div>
       <div className="steps" aria-label="Steps">
         {order.map((s, i) => (
-          <span key={s} className={finished || i < at ? "done" : i === at ? "now" : ""}>
+          <span key={s} className={stepClass(finished || i < at, i === at)}>
             {STEP_NAMES[s] ?? s}
           </span>
         ))}
@@ -143,7 +153,7 @@ export function RunPanel({
           {agents.length === 0 && <li className="muted">Waiting for the first step...</li>}
           {agents.map((s) => (
             <li key={s.step_id}>
-              <span className={`dot${s.error ? " err" : s.kind === "decision" ? " decision" : ""}`} />
+              <span className={dotClass(s)} />
               <span style={{ minWidth: 0 }}>
                 <span className="mono">{s.tool ?? s.agent}</span>{" "}
                 <span className="muted">{s.error ?? s.output}</span>

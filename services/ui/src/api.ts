@@ -63,6 +63,15 @@ export async function api<T>(
   return data as T;
 }
 
+/** Ids that reach a request path must have the server's exact format (they can come from the URL). */
+export const RUN_ID = /^run_[a-f0-9]{12}$/;
+export const IDEA_ID = /^idea_[a-f0-9]{12}$/;
+
+export function checkedRunId(id: string): string {
+  if (!RUN_ID.test(id)) throw new ApiError(400, "invalid run id");
+  return id;
+}
+
 export interface StreamEvent {
   type: string;
   data: Record<string, unknown>;
@@ -79,7 +88,7 @@ export async function streamEvents(
   signal: AbortSignal,
 ): Promise<void> {
   const token = getToken();
-  const resp = await fetch(`${BASE}/runs/${runId}/events`, {
+  const resp = await fetch(`${BASE}/runs/${checkedRunId(runId)}/events`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal,
   });
@@ -91,23 +100,27 @@ export async function streamEvents(
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    let cut = buffer.indexOf("\n\n");
-    while (cut >= 0) {
-      const block = buffer.slice(0, cut);
-      buffer = buffer.slice(cut + 2);
-      cut = buffer.indexOf("\n\n");
-      let type = "message";
-      let data = "";
-      for (const line of block.split("\n")) {
-        if (line.startsWith("event:")) type = line.slice(6).trim();
-        else if (line.startsWith("data:")) data += line.slice(5).trim();
-      }
-      if (!data) continue; // keep-alive comment
-      try {
-        onEvent({ type, data: JSON.parse(data) as Record<string, unknown> });
-      } catch {
-        // a malformed event is skipped, the stream goes on
-      }
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? ""; // the last piece may be incomplete
+    for (const block of blocks) {
+      const event = parseEvent(block);
+      if (event) onEvent(event);
     }
+  }
+}
+
+/** One SSE block ("event: x" + "data: {...}") as an event; null for keep-alives and bad JSON. */
+export function parseEvent(block: string): StreamEvent | null {
+  let type = "message";
+  let data = "";
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) type = line.slice(6).trim();
+    else if (line.startsWith("data:")) data += line.slice(5).trim();
+  }
+  if (!data) return null;
+  try {
+    return { type, data: JSON.parse(data) as Record<string, unknown> };
+  } catch {
+    return null; // a malformed event is skipped, the stream goes on
   }
 }

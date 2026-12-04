@@ -144,7 +144,7 @@ function Versions({ idea, onChanged }: { idea: Idea; onChanged: () => void }) {
       </div>
       <form className="stack tight" onSubmit={add} noValidate>
         <label className="field">
-          New version
+          <span>New version</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         {error && (

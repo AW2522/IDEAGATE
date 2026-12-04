@@ -17,22 +17,13 @@ export function ComparePage() {
   const [right, setRight] = useState("");
 
   useEffect(() => {
-    (async () => {
-      const ideas = await api<Idea[]>("/ideas");
-      const lists = await Promise.all(
-        ideas.map((i) =>
-          api<IdeaVersion[]>(`/ideas/${i.id}/versions`).then((vs) =>
-            vs
-              .filter((v) => v.verdict)
-              .map((v) => ({ key: `${i.id}:${v.version}`, label: `${i.title} · v${v.version}`, ideaId: i.id, version: v.version })),
-          ),
-        ),
-      );
-      const all = lists.flat();
-      setChoices(all);
-      setLeft(all[0]?.key ?? "");
-      setRight(all[1]?.key ?? "");
-    })().catch(() => setChoices([]));
+    loadChoices()
+      .then((all) => {
+        setChoices(all);
+        setLeft(all[0]?.key ?? "");
+        setRight(all[1]?.key ?? "");
+      })
+      .catch(() => setChoices([]));
   }, []);
 
   const a = useVerdict(choices?.find((c) => c.key === left));
@@ -89,8 +80,11 @@ export function ComparePage() {
                     return (
                       <tr key={d}>
                         <td>{DIMENSION_NAMES[d]}</td>
-                        {[sa, sb].map((s, i) => (
-                          <td key={i}>
+                        {[
+                          { side: "left", s: sa },
+                          { side: "right", s: sb },
+                        ].map(({ side, s }) => (
+                          <td key={side}>
                             <div className="stack tight">
                               <span className="mono">{s && !s.abstained ? s.score.toFixed(1) : "—"}</span>
                               <Bar value={s && !s.abstained ? s.score : 0} />
@@ -108,6 +102,25 @@ export function ComparePage() {
       )}
     </section>
   );
+}
+
+/** Every validated version of every idea, as a choice for the two pickers. */
+async function loadChoices(): Promise<Choice[]> {
+  const ideas = await api<Idea[]>("/ideas");
+  const lists = await Promise.all(ideas.map(versionChoices));
+  return lists.flat();
+}
+
+async function versionChoices(idea: Idea): Promise<Choice[]> {
+  const versions = await api<IdeaVersion[]>(`/ideas/${idea.id}/versions`);
+  return versions
+    .filter((v) => v.verdict)
+    .map((v) => ({
+      key: `${idea.id}:${v.version}`,
+      label: `${idea.title} · v${v.version}`,
+      ideaId: idea.id,
+      version: v.version,
+    }));
 }
 
 function useVerdict(choice: Choice | undefined): Verdict | null {

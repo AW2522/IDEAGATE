@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { parseEvent } from "./api";
 import { parseRoute } from "./route";
 import { fakeFetch } from "./test-utils";
 import { DIMENSIONS, type Verdict } from "./types";
@@ -72,10 +73,29 @@ describe("VerdictView", () => {
 
 describe("parseRoute", () => {
   it("reads the page and its parameters, defaulting to validate", () => {
-    const r = parseRoute("#/discover?run=run_9");
+    const r = parseRoute("#/discover?run=run_0123456789ab");
     expect(r.page).toBe("discover");
-    expect(r.params.get("run")).toBe("run_9");
+    expect(r.params.get("run")).toBe("run_0123456789ab");
     expect(parseRoute("").page).toBe("validate");
     expect(parseRoute("#/nope").page).toBe("validate");
+  });
+
+  it("drops ids that do not have the server's format, so a link cannot reach other API paths", () => {
+    const r = parseRoute("#/validate?run=../profile&idea=idea_0123456789ab&v=2&x=1");
+    expect(r.params.get("run")).toBeNull();
+    expect(r.params.get("idea")).toBe("idea_0123456789ab");
+    expect(r.params.get("v")).toBe("2");
+    expect(r.params.get("x")).toBeNull();
+  });
+});
+
+describe("parseEvent", () => {
+  it("reads typed SSE blocks and skips keep-alives and broken JSON", () => {
+    expect(parseEvent('id: 3\nevent: step\ndata: {"step_id": 3}')).toEqual({
+      type: "step",
+      data: { step_id: 3 },
+    });
+    expect(parseEvent(": keep-alive")).toBeNull();
+    expect(parseEvent("event: state\ndata: {oops")).toBeNull();
   });
 });
