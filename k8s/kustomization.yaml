@@ -16,6 +16,7 @@ resources:
   - kb.yaml
   - analyst.yaml
   - scorers.yaml
+  - critic.yaml
   - orchestrator.yaml
   - gateway.yaml
   - ui.yaml

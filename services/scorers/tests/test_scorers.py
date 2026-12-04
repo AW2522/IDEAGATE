@@ -11,6 +11,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from ideagate_common.llm import LLMError, ReplayClient
 from ideagate_common.schemas import (
     Dimension,
     EvidenceItem,
@@ -19,7 +20,6 @@ from ideagate_common.schemas import (
     StudentProfile,
 )
 from scorer_service.features import NicheSignal, compute
-from scorer_service.llm import LLMError, ReplayClient
 from scorer_service.main import app, get_scorer
 from scorer_service.rubrics import load_rubrics
 from scorer_service.scoring import Prices, Scorer
@@ -197,7 +197,7 @@ def test_api_scores_and_reports_rubrics() -> None:
 def test_rate_limit_is_retried_and_errors_hide_the_body() -> None:
     import httpx
 
-    from scorer_service.llm import OpenAICompatClient
+    from ideagate_common.llm import OpenAICompatClient
 
     replies = [
         httpx.Response(429, headers={"retry-after": "0"}),

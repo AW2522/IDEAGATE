@@ -20,6 +20,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
+from ideagate_common.llm import OpenAICompatClient
 from ideagate_common.schemas import (
     Dimension,
     EstimateRequest,
@@ -29,7 +30,6 @@ from ideagate_common.schemas import (
 )
 
 from .features import NicheSignal
-from .llm import OpenAICompatClient
 from .rubrics import load_rubrics
 from .scoring import Prices, Scorer
 

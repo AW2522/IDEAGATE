@@ -79,8 +79,9 @@ services:
       SCOUTS_URL: http://scouts:8000
       KB_URL: http://kb:8000
       SCORERS_URL: http://scorers:8000
+      CRITIC_URL: http://critic:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces, scouts, kb, scorers]
+    depends_on: [profiles, verdict, traces, scouts, kb, scorers, critic]
 
   # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
   tools:
@@ -129,6 +130,15 @@ services:
       LLM_PRICE_OUT_PER_M: "0.30"
     ports: ["8009:8000"]
     depends_on: [analyst]
+
+  # M12: critic (claim check) and input rail.
+  critic:
+    build: { context: ., dockerfile: services/critic/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8012:8000"]
 
 volumes:
   pgdata:

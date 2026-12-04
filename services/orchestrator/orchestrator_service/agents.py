@@ -18,6 +18,9 @@ from typing import Generic, TypeVar
 import httpx
 
 from ideagate_common.schemas import (
+    CheckRequest,
+    CheckResponse,
+    Claim,
     Dimension,
     DimensionScore,
     EstimateRequest,
@@ -26,6 +29,8 @@ from ideagate_common.schemas import (
     Objection,
     ScoreRequest,
     ScoreResponse,
+    ScreenRequest,
+    ScreenResponse,
     StudentProfile,
 )
 from ideagate_common.tracing import StepKind, Usage
@@ -291,6 +296,66 @@ class StubCritic(Agent[ValidateContext, list[Objection]]):
         )
 
 
+class StubGuard(Agent[ValidateContext, ScreenResponse]):
+    """Stands in for the M12 input rail: lets every text through unchanged."""
+
+    name = "guard"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m12.screen"
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[ScreenResponse]:
+        out = ScreenResponse(allowed=True, text=ctx.idea_text)
+        return AgentOutput(out, model=STUB_MODEL, summary="allowed (stub)")
+
+
+class HttpGuard(Agent[ValidateContext, ScreenResponse]):
+    """The M12 input rail: screens the idea text before any agent or model sees it."""
+
+    name = "guard"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m12.screen"
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[ScreenResponse]:
+        body = ScreenRequest(text=ctx.idea_text[:4000] or "-", kind="idea")
+        response = await self.client.post("/screen", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = ScreenResponse.model_validate(response.json())
+        summary = "allowed" if out.allowed else "blocked: " + "; ".join(out.reasons)
+        return AgentOutput(out, summary=summary)
+
+
+class HttpCritic(Agent[ValidateContext, list[Objection]]):
+    """The M12 critic: a challenge counts only if the critic finds it supported by the
+    evidence it cites (rules first, then the model). Unsupported claims change nothing."""
+
+    name = "critic"
+    estimate: Usage = Usage(steps=1, tokens=800, cost_usd=0.0002)
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[list[Objection]]:
+        if ctx.challenge is None:
+            return AgentOutput([], summary="no objections")
+        c = ctx.challenge
+        body = CheckRequest(
+            claims=[Claim(claim=c.claim, evidence_ids=c.evidence_ids, dimension=c.dimension)],
+            evidence=ctx.evidence[:50],
+        )
+        response = await self.client.post("/check", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = CheckResponse.model_validate(response.json())
+        result = out.results[0]
+        accepted = [c] if result.supported else []
+        summary = ("challenge accepted: " if accepted else "challenge rejected: ") + result.reason
+        return AgentOutput(
+            accepted, out.tokens_in, out.tokens_out, out.cost_usd, summary=summary[:200]
+        )
+
+
 # ------------------------------------------------------------ discover stubs
 
 
@@ -401,6 +466,7 @@ class AgentSet:
     scorers: list[Agent[ValidateContext, DimensionScore]]
     estimator: Agent[ValidateContext, float]
     critic: Agent[ValidateContext, list[Objection]]
+    guard: Agent[ValidateContext, ScreenResponse]
     scouts: list[Agent[DiscoverContext, list[Trend]]]
     niche_analyst: Agent[DiscoverContext, list[str]]
     generator: Agent[DiscoverContext, list[IdeaDraft]]
@@ -413,6 +479,7 @@ def stub_agents() -> AgentSet:
         scorers=[StubScorer(d) for d in Dimension],
         estimator=StubEstimator(),
         critic=StubCritic(),
+        guard=StubGuard(),
         scouts=[StubScout(s) for s in ("hn", "github", "yc")],
         niche_analyst=StubNicheAnalyst(),
         generator=StubGenerator(),

@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field, ValidationError
 
+from ideagate_common.llm import Completion, LLMClient, LLMError
 from ideagate_common.schemas import (
     DimensionScore,
     EvidenceItem,
@@ -27,7 +28,6 @@ from ideagate_common.schemas import (
 )
 
 from .features import NicheSignal, compute
-from .llm import Completion, LLMClient, LLMError
 from .rubrics import RubricSet
 
 MODEL_WEIGHT = 0.7

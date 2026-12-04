@@ -109,9 +109,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
 
 ### M12 Critic and Guardrails
-- [ ] Claim check against evidence (`POST /check`)
-- [ ] Injection defence: fetched text is data
-- [ ] Input rail; approval above budget
+- [x] Claim check against evidence (`POST /check`) *(rules, then the model; unverified = rejected; live challenge tests)*
+- [x] Injection defence: fetched text is data *(shared patterns in M5 and M12; quotes marked as data in every prompt; poisoned evidence never supports a claim)*
+- [x] Input rail; approval above budget *(`POST /screen` before retrieval; budget stop with approval in M3)*
 
 ### M8 Idea Generator agents
 - [ ] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds)

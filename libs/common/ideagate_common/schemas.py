@@ -402,6 +402,56 @@ class EstimateResponse(Strict):
     cost_usd: float = Field(ge=0)
 
 
+# ------------------------------------------------------- M12 critic and guardrails
+
+
+class Claim(Strict):
+    """A statement to check, e.g. a Skeptic objection or a scorer's reason."""
+
+    claim: str = Field(min_length=3, max_length=1000)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=20)
+    dimension: Dimension | None = None
+
+
+class CheckRequest(Strict):
+    """POST /check on M12: claims with evidence ids, and the evidence they may cite."""
+
+    claims: list[Claim] = Field(min_length=1, max_length=20)
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=50)
+
+
+class ClaimResult(Strict):
+    claim: str
+    supported: bool
+    reason: str
+    method: Literal["rule", "model", "fallback"] = Field(
+        description="rule: decided by code; model: judged against the quotes; "
+        "fallback: model unavailable, so not supported"
+    )
+    evidence_ids: list[str] = Field(default_factory=list, description="Ids that back it")
+
+
+class CheckResponse(Strict):
+    results: list[ClaimResult]
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0)
+
+
+class ScreenRequest(Strict):
+    """POST /screen on M12 (input rail): text a user typed, before any agent sees it."""
+
+    text: str = Field(min_length=1, max_length=4000)
+    kind: Literal["idea", "challenge", "profile"] = "idea"
+
+
+class ScreenResponse(Strict):
+    allowed: bool
+    text: str = Field(description="The text to use: personal data redacted")
+    reasons: list[str] = Field(default_factory=list)
+    redactions: int = Field(default=0, ge=0)
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -422,4 +472,8 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "score_response": ScoreResponse,
     "estimate_request": EstimateRequest,
     "estimate_response": EstimateResponse,
+    "check_request": CheckRequest,
+    "check_response": CheckResponse,
+    "screen_request": ScreenRequest,
+    "screen_response": ScreenResponse,
 }

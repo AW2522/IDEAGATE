@@ -39,7 +39,7 @@ def test_validate_runs_every_step_and_saves_the_verdict(world: World) -> None:
     assert trace["run"]["status"] == "done"
     assert trace["run"]["user_id"] == world.user_id
     called = agents_in(trace)
-    assert called[0] == "retriever"
+    assert called[:2] == ["guard", "retriever"]  # M12 input rail runs first
     assert sorted(a for a in called if a.startswith("scorer.")) == sorted(
         f"scorer.{d}"
         for d in (
@@ -107,6 +107,21 @@ def test_a_retriever_that_times_out_fails_the_run(world: World) -> None:
     assert run["state"] == "failed"
     assert "timeout" in run["error"]
     assert world.trace(run["run_id"])["run"]["status"] == "failed"
+
+
+def test_the_input_rail_blocks_before_any_agent_runs(world: World) -> None:
+    from ideagate_common.schemas import ScreenResponse
+    from orchestrator_service.agents import StubGuard
+
+    class BlockingGuard(StubGuard):
+        async def run(self, ctx: ValidateContext) -> AgentOutput[Any]:
+            return AgentOutput(ScreenResponse(allowed=False, text="", reasons=["injection"]))
+
+    world.orchestrator.agents.guard = BlockingGuard()
+    run = world.wait(world.start_validate()["run_id"])
+    assert run["state"] == "failed" and run["error"] == "input blocked: injection"
+    called = agents_in(world.trace(run["run_id"]))
+    assert "guard" in called and "retriever" not in called
 
 
 # ------------------------------------------------------------------ budget stop

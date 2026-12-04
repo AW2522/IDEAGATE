@@ -474,6 +474,13 @@ class Orchestrator:
             return Event.CACHE_HIT
 
         async def retrieving() -> Event:
+            # M12 input rail first: no agent or model sees text the rail blocks.
+            rail = await call_agent(
+                agents.guard, ctx, tracer=run.tracer, budget=run.budget, policy=policy
+            )
+            if not rail.value.allowed:
+                raise StepError("input blocked: " + "; ".join(rail.value.reasons))
+            ctx.idea_text = rail.value.text
             out = await call_agent(
                 agents.retriever,
                 ctx,
@@ -531,7 +538,7 @@ class Orchestrator:
 
         return {
             RunState.CHECKING_CACHE: (Usage(), checking_cache),
-            RunState.RETRIEVING: (plan([agents.retriever]), retrieving),
+            RunState.RETRIEVING: (plan([agents.guard]) + plan([agents.retriever]), retrieving),
             RunState.SCORING: (plan(agents.scorers) + plan([agents.estimator]), scoring),
             RunState.CRITIQUING: (plan([agents.critic]), critiquing),
             RunState.DECIDING: (Usage(steps=2), deciding),

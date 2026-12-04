@@ -1,4 +1,5 @@
-"""The hosted model, behind one small interface so tests can replay recorded answers.
+"""The hosted model (M9 scorers, M12 critic), behind one small interface so tests
+can replay recorded answers.
 
 `OpenAICompatClient` talks to any OpenAI-compatible endpoint (Groq now, xAI or the
 fine-tuned M10 container later: only LLM_BASE_URL and LLM_MODEL change).
