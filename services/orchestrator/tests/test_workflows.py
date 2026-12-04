@@ -119,9 +119,11 @@ def test_the_input_rail_blocks_before_any_agent_runs(world: World) -> None:
 
     world.orchestrator.agents.guard = BlockingGuard()
     run = world.wait(world.start_validate()["run_id"])
-    assert run["state"] == "failed" and run["error"] == "input blocked: injection"
+    assert run["state"] == "failed"
+    assert run["error"] == "input blocked: injection"
     called = agents_in(world.trace(run["run_id"]))
-    assert "guard" in called and "retriever" not in called
+    assert "guard" in called
+    assert "retriever" not in called
 
 
 # ------------------------------------------------------------------ budget stop

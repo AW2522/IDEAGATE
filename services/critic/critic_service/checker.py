@@ -12,16 +12,14 @@
 from __future__ import annotations
 
 import json
-import re
 
 from pydantic import BaseModel, Field, ValidationError
 
 from ideagate_common.guard import injections
-from ideagate_common.llm import LLMClient, LLMError
+from ideagate_common.llm import LLMClient, LLMError, strip_fence
 from ideagate_common.schemas import CheckRequest, CheckResponse, Claim, ClaimResult, EvidenceItem
 
 MAX_QUOTE_CHARS = 400
-FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 SYSTEM = """You check claims against quoted evidence.
 For each claim decide whether its quoted evidence directly supports it.
@@ -96,7 +94,7 @@ class Checker:
             t_in += done.tokens_in
             t_out += done.tokens_out
             try:
-                answer = _Answer.model_validate(json.loads(FENCE.sub("", done.text.strip())))
+                answer = _Answer.model_validate(json.loads(strip_fence(done.text)))
             except (ValueError, ValidationError):
                 user += "\n\nReply with the JSON object only, one result per claim."
                 continue

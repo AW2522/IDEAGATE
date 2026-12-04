@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field, ValidationError
 
-from ideagate_common.llm import Completion, LLMClient, LLMError
+from ideagate_common.llm import Completion, LLMClient, LLMError, strip_fence
 from ideagate_common.schemas import (
     DimensionScore,
     EvidenceItem,
@@ -33,7 +33,7 @@ from .rubrics import RubricSet
 MODEL_WEIGHT = 0.7
 MAX_QUOTE_CHARS = 300
 MAX_TOKENS = 700
-FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
+
 
 SYSTEM = """You are a careful analyst scoring a student project idea on one dimension.
 {rubric}
@@ -75,7 +75,7 @@ class Prices:
 
 
 def _parse(text: str) -> ModelScore:
-    return ModelScore.model_validate(json.loads(FENCE.sub("", text.strip())))
+    return ModelScore.model_validate(json.loads(strip_fence(text)))
 
 
 def _evidence_block(evidence: list[EvidenceItem]) -> str:
@@ -191,7 +191,7 @@ class Scorer:
         user = f"IDEA: {' '.join(idea.split())}\nSTUDENT: {_profile_block(profile)}"
         try:
             done = await self.llm.complete(system, user, 300)
-            got = ModelEstimate.model_validate(json.loads(FENCE.sub("", done.text.strip())))
+            got = ModelEstimate.model_validate(json.loads(strip_fence(done.text)))
             return round(got.hours), got.reason[:300], done.tokens_in, done.tokens_out
         except (LLMError, ValueError, ValidationError) as exc:
             # Longer descriptions usually mean more features: 120 h plus 2 h per word.
