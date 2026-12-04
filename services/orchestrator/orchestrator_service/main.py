@@ -21,7 +21,7 @@ from pydantic import Field, model_validator
 from ideagate_common.schemas import Dimension, Objection, Strict
 from ideagate_common.tracing import BudgetLimits
 
-from .agents import HttpRetriever, HttpScout, stub_agents
+from .agents import HttpEstimator, HttpRetriever, HttpScorer, HttpScout, stub_agents
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
@@ -59,6 +59,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             base_url=settings.kb_url, timeout=settings.orchestrator.policy.timeout_s
         )
         agents.retriever = HttpRetriever(kb)
+    scorers = None
+    if settings.scorers_url:
+        # Real M9 scorers (one hosted-model call each): the agent timeout as well.
+        scorers = httpx.AsyncClient(
+            base_url=settings.scorers_url, timeout=settings.orchestrator.policy.timeout_s
+        )
+        agents.scorers = [HttpScorer(d, scorers) for d in Dimension]
+        agents.estimator = HttpEstimator(scorers)
+        agents.rubrics_version = settings.rubrics_version
     orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
     try:
@@ -66,7 +75,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         orchestrator.shutdown()
         await services.aclose()
-        for extra in (scouts, kb):
+        for extra in (scouts, kb, scorers):
             if extra is not None:
                 await extra.aclose()
 

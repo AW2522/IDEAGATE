@@ -366,6 +366,42 @@ class NicheMatch(Strict):
     weight: float = Field(ge=0, le=1)
 
 
+# ------------------------------------------------------- M9/M10 scoring
+
+
+class ScoreRequest(Strict):
+    """POST /score on M9 (and later the fine-tuned M10): rubric dimension, idea, evidence."""
+
+    dimension: Dimension
+    idea_text: str = Field(min_length=2, max_length=4000)
+    profile: StudentProfile
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=50)
+
+
+class ScoreResponse(Strict):
+    score: DimensionScore
+    rubrics_version: str
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    cost_usd: float = Field(ge=0)
+    attempts: int = Field(ge=0, description="Model calls made (1 + retry on invalid output)")
+
+
+class EstimateRequest(Strict):
+    idea_text: str = Field(min_length=2, max_length=4000)
+    profile: StudentProfile
+
+
+class EstimateResponse(Strict):
+    """Build effort for the feasibility gate (M11), in person-hours."""
+
+    hours: float = Field(ge=0)
+    reason: str
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    cost_usd: float = Field(ge=0)
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -382,4 +418,8 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "niche_detail": NicheDetail,
     "niche_gap": NicheGap,
     "niche_match": NicheMatch,
+    "score_request": ScoreRequest,
+    "score_response": ScoreResponse,
+    "estimate_request": EstimateRequest,
+    "estimate_response": EstimateResponse,
 }

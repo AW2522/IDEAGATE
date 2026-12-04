@@ -1,0 +1,20 @@
+dimension: risk
+version: 1
+scale: 0-5  # higher is better for the student: lower risk
+question: How safe is the idea legally, ethically and technically?
+anchors:
+  5: No personal, medical, financial or children's data; no scraping against terms; no safety impact.
+  4: Ordinary personal data (email, name) handled with standard care.
+  3: Sensitive data or payments through an established provider; manageable with care.
+  2: Health, finance, children or location data handled directly; legal review needed.
+  1: Depends on scraping against terms, regulated advice or unsafe automation.
+  0: Illegal or clearly harmful use.
+features: [risk_flags, handles_personal_data, regulated_domain]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - { level: 5, input: "Open-source Markdown formatter", expected: { score: 5 } }
+  - { level: 4, input: "Event sign-up page storing names and emails", expected: { score: 4 } }
+  - { level: 3, input: "Club fee payments via Stripe Checkout", expected: { score: 3 } }
+  - { level: 2, input: "Symptom diary shared with doctors", expected: { score: 2 } }
+  - { level: 1, input: "Bot that scrapes LinkedIn profiles", expected: { score: 1 } }
+  - { level: 0, input: "Tool to bypass exam proctoring", expected: { score: 0 } }

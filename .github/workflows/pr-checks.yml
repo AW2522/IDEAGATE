@@ -40,6 +40,7 @@ jobs:
           services/scouts/scout_service
           services/kb/kb_service
           services/analyst/analyst_service
+          services/scorers/scorer_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
@@ -118,7 +119,7 @@ jobs:
       # One image failing must not cancel the others: each is a separate required check.
       fail-fast: false
       matrix:
-        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, analyst, gateway, ui]
+        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, analyst, scorers, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

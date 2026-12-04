@@ -68,7 +68,7 @@ def wait_ready(base: str, seconds: int = 90) -> None:
 
 
 def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
-    wanted = set(states) | {"done", "failed", "cancelled"}
+    wanted = set(states) | {"done", "failed", "cancelled", "needs_approval"}
     deadline = time.monotonic() + 60
     while True:
         code, run = call(f"{api}/runs/{run_id}", token=token)
@@ -126,6 +126,11 @@ def main(base: str) -> int:
     code, _ = call(f"{api}/runs/{run['run_id']}/approval", "POST", {"approve": True}, token)
     expect("approve more budget", code == 200, code)
     run = wait_run(api, run["run_id"], token)
+    for _ in range(3):  # real model calls may use more than estimated: approve each pause
+        if run["state"] != "needs_approval":
+            break
+        call(f"{api}/runs/{run['run_id']}/approval", "POST", {"approve": True}, token)
+        run = wait_run(api, run["run_id"], token)
     verdict = (run.get("result") or {}).get("verdict", {})
     expect("run finished with a verdict", run["state"] == "done", verdict.get("verdict"))
     code, body = call(f"{api}/ideas/{idea_id}/versions/1/verdict", token=token)

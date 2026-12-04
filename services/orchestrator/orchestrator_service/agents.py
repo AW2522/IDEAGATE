@@ -20,8 +20,12 @@ import httpx
 from ideagate_common.schemas import (
     Dimension,
     DimensionScore,
+    EstimateRequest,
+    EstimateResponse,
     EvidenceItem,
     Objection,
+    ScoreRequest,
+    ScoreResponse,
     StudentProfile,
 )
 from ideagate_common.tracing import StepKind, Usage
@@ -163,6 +167,56 @@ class HttpRetriever(Agent[ValidateContext, list[EvidenceItem]]):
             value=items,
             pages=len(items),
             summary=f"{len(items)} evidence items from {sources} sources",
+        )
+
+
+class HttpScorer(Agent[ValidateContext, DimensionScore]):
+    """The real M9 scorer for one dimension: rubric + computed features + model judgment.
+    The service cites retrieved evidence ids or abstains; errors raise, so the runner
+    retries them and a scorer that keeps failing abstains (workflows._scores_or_abstain)."""
+
+    kind: StepKind = "llm_call"
+    # Measured on compose: ~1,450 tokens per score (prompt with rubric + up to 10 quotes).
+    estimate: Usage = Usage(steps=1, tokens=1600, cost_usd=0.0003)
+
+    def __init__(self, dimension: Dimension, client: httpx.AsyncClient) -> None:
+        self.dimension = dimension
+        self.name = f"scorer.{dimension.value}"
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[DimensionScore]:
+        body = ScoreRequest(
+            dimension=self.dimension,
+            idea_text=ctx.idea_text[:4000],
+            profile=ctx.profile,
+            evidence=ctx.evidence[:50],
+        )
+        response = await self.client.post("/score", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = ScoreResponse.model_validate(response.json())
+        s = out.score
+        summary = "abstained" if s.abstained else f"score {s.score:.1f}, {len(s.evidence_ids)} ids"
+        return AgentOutput(
+            s, out.tokens_in, out.tokens_out, out.cost_usd, model=s.model, summary=summary
+        )
+
+
+class HttpEstimator(Agent[ValidateContext, float]):
+    """Build effort (person-hours) from M9, for the feasibility gate of M11."""
+
+    name = "estimator"
+    estimate: Usage = Usage(steps=1, tokens=500, cost_usd=0.0001)
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[float]:
+        body = EstimateRequest(idea_text=ctx.idea_text[:4000], profile=ctx.profile)
+        response = await self.client.post("/estimate", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = EstimateResponse.model_validate(response.json())
+        return AgentOutput(
+            out.hours, out.tokens_in, out.tokens_out, out.cost_usd, summary=f"{out.hours:.0f} hours"
         )
 
 
@@ -350,6 +404,7 @@ class AgentSet:
     scouts: list[Agent[DiscoverContext, list[Trend]]]
     niche_analyst: Agent[DiscoverContext, list[str]]
     generator: Agent[DiscoverContext, list[IdeaDraft]]
+    rubrics_version: str = STUB_RUBRICS  # the rubric set behind the scorers (cache key)
 
 
 def stub_agents() -> AgentSet:

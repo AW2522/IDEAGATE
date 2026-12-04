@@ -95,3 +95,44 @@ def test_retriever_errors_raise_so_the_runner_retries() -> None:
     )
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(HttpRetriever(client).run(_validate_context("idea")))
+
+
+def test_http_scorer_and_estimator_call_m9() -> None:
+    from datetime import UTC, datetime
+
+    from ideagate_common.schemas import Dimension, EvidenceItem
+    from orchestrator_service.agents import HttpEstimator, HttpScorer
+
+    def m9(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if request.url.path == "/estimate":
+            return httpx.Response(200, json={"hours": 150, "reason": "r", "tokens_in": 9,
+                                             "tokens_out": 3, "cost_usd": 0.0001})  # fmt: skip
+        assert request.url.path == "/score" and body["dimension"] == "risk"
+        assert body["evidence"][0]["evidence_id"] == "card_a#c0"
+        score = {"dimension": "risk", "score": 4.2, "confidence": 0.8, "model": "m",
+                 "evidence_ids": ["card_a#c0"], "rubric_version": "risk@v1"}  # fmt: skip
+        out = {"score": score, "rubrics_version": "r1", "tokens_in": 700,
+               "tokens_out": 100, "cost_usd": 0.0002, "attempts": 1}  # fmt: skip
+        return httpx.Response(200, json=out)
+
+    client = httpx.AsyncClient(base_url="http://m9", transport=httpx.MockTransport(m9))
+    evidence = EvidenceItem(evidence_id="card_a#c0", card_id="card_a", quote="q", source="hn",
+                            url="https://a.example", retrieved_at=datetime.now(UTC))  # fmt: skip
+    ctx = ValidateContext(profile=_context().profile, idea_text="An idea", evidence=[evidence])
+    out = asyncio.run(HttpScorer(Dimension.RISK, client).run(ctx))
+    assert out.value.score == 4.2 and out.tokens_in == 700 and out.cost_usd == 0.0002
+    hours = asyncio.run(HttpEstimator(client).run(ctx))
+    assert hours.value == 150 and hours.tokens_out == 3
+
+
+def test_http_scorer_error_raises_for_the_runner() -> None:
+    from ideagate_common.schemas import Dimension
+    from orchestrator_service.agents import HttpScorer
+
+    client = httpx.AsyncClient(
+        base_url="http://m9", transport=httpx.MockTransport(lambda r: httpx.Response(503))
+    )
+    ctx = ValidateContext(profile=_context().profile, idea_text="An idea")
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(HttpScorer(Dimension.RISK, client).run(ctx))

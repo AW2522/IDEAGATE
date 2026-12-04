@@ -447,7 +447,7 @@ class Orchestrator:
                 "idea_id": idea_id,
                 "version": version,
                 "profile_version": profile_version,
-                "rubrics_version": STUB_RUBRICS,
+                "rubrics_version": agents.rubrics_version,
                 "weights_version": weights,
                 "engine_version": engine,
             }
@@ -517,7 +517,7 @@ class Orchestrator:
                 n_platforms=len({e.source for e in ctx.evidence}),
                 estimated_hours=state["hours"],
                 accepted_objections=state["objections"],
-                rubrics_version=STUB_RUBRICS,
+                rubrics_version=agents.rubrics_version,
             )
             verdict = await self._timed_tool(run, "m11.verdict", self.services.verdict(request))
             await self._timed_tool(run, "m2.save_verdict", self.services.save_verdict(verdict))

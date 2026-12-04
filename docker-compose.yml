@@ -78,8 +78,9 @@ services:
       TRACES_URL: http://traces:8000
       SCOUTS_URL: http://scouts:8000
       KB_URL: http://kb:8000
+      SCORERS_URL: http://scorers:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces, scouts, kb]
+    depends_on: [profiles, verdict, traces, scouts, kb, scorers]
 
   # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
   tools:
@@ -117,6 +118,17 @@ services:
       KB_URL: http://kb:8000
     ports: ["8007:8000"]
     depends_on: [profiles, kb]
+
+  # M9: rubric scorers. Calls the hosted model (LLM_* in .env) and M7 for the trend feature.
+  scorers:
+    build: { context: ., dockerfile: services/scorers/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      ANALYST_URL: http://analyst:8000
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8009:8000"]
+    depends_on: [analyst]
 
 volumes:
   pgdata:

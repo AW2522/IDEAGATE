@@ -15,6 +15,7 @@ resources:
   - scouts.yaml
   - kb.yaml
   - analyst.yaml
+  - scorers.yaml
   - orchestrator.yaml
   - gateway.yaml
   - ui.yaml

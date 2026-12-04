@@ -103,10 +103,10 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ## Phase 3: Agents and user workflows
 
 ### M9 Validation agents
-- [ ] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk
-- [ ] Own rubric, tools and output schema each; computed features plus model judgment
-- [ ] Every score cites evidence ids, otherwise the scorer abstains
-- [ ] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
+- [x] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk *(one call per dimension, six in parallel from M3; live on Groq)*
+- [x] Own rubric, tools and output schema each; computed features plus model judgment *(0.7 model + 0.3 features; M7 niche trend as a tool)*
+- [x] Every score cites evidence ids, otherwise the scorer abstains *(invented ids dropped; replay tests)*
+- [x] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
 
 ### M12 Critic and Guardrails
 - [ ] Claim check against evidence (`POST /check`)

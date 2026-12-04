@@ -59,6 +59,7 @@ Running services (local ports):
 | M5 Tool Layer (internal; the only service that reaches the internet) | http://localhost:8005 | http://localhost:8005/docs |
 | M6 Knowledge Base (internal; hybrid search, ingestion) | http://localhost:8006 | http://localhost:8006/docs |
 | M7 Niche and Trend Analyst (internal) | http://localhost:8007 | http://localhost:8007/docs |
+| M9 Validation agents / scorers (internal) | http://localhost:8009 | http://localhost:8009/docs |
 | M11 Verdict Engine (internal) | http://localhost:8011 | http://localhost:8011/docs |
 | M13 Traces (internal) | http://localhost:8013 | http://localhost:8013/docs |
 
@@ -173,6 +174,22 @@ curl localhost:8007/niches/niche_1a2b3c4d                # monthly series + exam
 curl localhost:8007/gaps                                 # ranked gaps with evidence ids
 curl -X POST localhost:8007/niches/match -H 'content-type: application/json' \
   -d '{"text": "flashcards for exam revision"}'          # niches that fit an idea (uses M6)
+```
+
+
+## Scoring with rubrics (M9)
+
+Each dimension (demand_pain, competition, differentiation, feasibility, risk, learning) has a
+versioned rubric in `rubrics/` (anchors 0-5, one worked example per level, its features;
+`rubrics/set.yaml` holds the set version that every verdict records). A score is
+0.7 x the hosted model's score + 0.3 x a feature score computed by fixed rules, and it must cite
+retrieved evidence ids; with no evidence, invalid output twice or only invented ids, the scorer
+abstains (ADR 0010). The model is set by `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`
+(Groq `openai/gpt-oss-20b` now; the fine-tuned M10 container later, same API).
+
+```bash
+curl localhost:8009/rubrics                               # set version and rubric tags
+curl -X POST localhost:8009/score -H 'content-type: application/json' -d @request.json
 ```
 
 ## Kubernetes (minikube)
