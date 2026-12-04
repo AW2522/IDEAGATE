@@ -36,49 +36,66 @@ export function LoginPage({ onLoggedIn }: Props) {
   }
 
   return (
-    <main className="card narrow">
-      <h1>IdeaGate</h1>
-      <p className="muted">Find a project that fits you, and check it before you build it.</p>
-      <form onSubmit={submit} noValidate>
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
+    <div className="login">
+      <section className="login-hero">
+        <span className="brand">IdeaGate</span>
+        <div className="stack">
+          <span className="eyebrow" style={{ color: "#cfc6b4" }}>
+            Idea generator with Go / No-Go
+          </span>
+          <h1>Find a project that fits you, and check it before you build it.</h1>
+          <p>
+            Agents gather public evidence, score six dimensions with cited quotes, and a plain-code
+            engine stamps the verdict: GO, PIVOT, NO-GO or insufficient evidence.
           </p>
-        )}
-        <button type="submit" disabled={busy}>
-          {mode === "login" ? "Log in" : "Create account"}
-        </button>
-      </form>
-      <button
-        type="button"
-        className="link"
-        onClick={() => {
-          setMode(mode === "login" ? "register" : "login");
-          setError(null);
-        }}
-      >
-        {mode === "login" ? "No account yet? Sign up" : "Have an account? Log in"}
-      </button>
-    </main>
+        </div>
+        <span className="mono small" style={{ color: "#cfc6b4" }}>
+          Evidence first · every score cites its source
+        </span>
+      </section>
+      <section className="login-form">
+        <form onSubmit={submit} noValidate className="stack">
+          <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
+          <label className="field">
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            Password
+            <input
+              type="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          {error && (
+            <p role="alert" className="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn" type="submit" disabled={busy}>
+            {mode === "login" ? "Log in" : "Create account"}
+          </button>
+          <button
+            type="button"
+            className="linkbtn"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError(null);
+            }}
+          >
+            {mode === "login" ? "No account yet? Sign up" : "Have an account? Log in"}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }

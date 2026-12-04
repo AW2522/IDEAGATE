@@ -62,3 +62,52 @@ export async function api<T>(
   }
   return data as T;
 }
+
+export interface StreamEvent {
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Live run events (Server-Sent Events) from GET /api/runs/{id}/events.
+ * EventSource cannot send the Authorization header, so this reads the stream with fetch.
+ * Resolves when the stream ends; rejects if it cannot be opened.
+ */
+export async function streamEvents(
+  runId: string,
+  onEvent: (event: StreamEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const token = getToken();
+  const resp = await fetch(`${BASE}/runs/${runId}/events`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal,
+  });
+  if (!resp.ok || !resp.body) throw new ApiError(resp.status, "live updates unavailable");
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut = buffer.indexOf("\n\n");
+    while (cut >= 0) {
+      const block = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      cut = buffer.indexOf("\n\n");
+      let type = "message";
+      let data = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) type = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue; // keep-alive comment
+      try {
+        onEvent({ type, data: JSON.parse(data) as Record<string, unknown> });
+      } catch {
+        // a malformed event is skipped, the stream goes on
+      }
+    }
+  }
+}

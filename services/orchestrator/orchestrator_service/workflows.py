@@ -533,7 +533,12 @@ class Orchestrator:
             except UpstreamError as exc:
                 log.warning("cache store failed: %s", exc)
             run.request = request
-            run.result = {"verdict": verdict.model_dump(mode="json"), "cached": False}
+            run.result = {
+                "verdict": verdict.model_dump(mode="json"),
+                "cached": False,
+                # The quotes behind the cited ids, for the verdict card's Evidence tab.
+                "evidence": [e.model_dump(mode="json") for e in ctx.evidence],
+            }
             return Event.STEP_DONE
 
         return {

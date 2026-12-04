@@ -88,7 +88,7 @@ export function ProfilePage() {
   if (loading) return <p className="muted">Loading profile...</p>;
 
   return (
-    <section className="card">
+    <section className="page"><span className="eyebrow">Profile</span><div className="panel">
       <h2>Your profile</h2>
       <p className="muted">
         Verdicts are personalised to this: the same idea can be GO for a team with 200 hours
@@ -96,30 +96,30 @@ export function ProfilePage() {
         {version !== null && ` Current version: ${version}.`}
       </p>
       <form onSubmit={save} noValidate>
-        <label>
+        <label className="field">
           Skills (comma separated)
           <input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} />
         </label>
-        <label>
+        <label className="field">
           Interests (comma separated)
           <input value={interestsText} onChange={(e) => setInterestsText(e.target.value)} />
         </label>
-        <div className="row">
-          <label>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          <label className="field">
             Hours per week
             <input {...number("hours_per_week")} min={1} max={80} />
           </label>
-          <label>
+          <label className="field">
             Weeks available
             <input {...number("weeks_available")} min={1} max={104} />
           </label>
-          <label>
+          <label className="field">
             Team size
             <input {...number("team_size")} min={1} max={10} />
           </label>
         </div>
-        <div className="row">
-          <label>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          <label className="field">
             Goal
             <select
               value={form.goal}
@@ -130,7 +130,7 @@ export function ProfilePage() {
               <option value="startup">Startup</option>
             </select>
           </label>
-          <label>
+          <label className="field">
             Compute
             <select
               value={form.compute}
@@ -143,7 +143,7 @@ export function ProfilePage() {
           </label>
         </div>
         {error && (
-          <p role="alert" className="error">
+          <p role="alert" className="alert">
             {error}
           </p>
         )}
@@ -152,8 +152,8 @@ export function ProfilePage() {
             {message}
           </p>
         )}
-        <button type="submit">Save profile</button>
+        <button className="btn" type="submit">Save profile</button>
       </form>
-    </section>
+    </div></section>
   );
 }

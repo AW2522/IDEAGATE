@@ -7,6 +7,7 @@ and for runs: gateway -> orchestrator (M3) -> M2, verdict engine (M11), traces (
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 import time
@@ -81,6 +82,8 @@ def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
 
 def main(base: str) -> int:
     wait_ready(base)
+    if isinstance(sys.stdout, io.TextIOWrapper):  # titles may hold characters cp1252 lacks
+        sys.stdout.reconfigure(errors="replace")
     api = f"{base}/api"
 
     code, html = call(f"{base}/")
