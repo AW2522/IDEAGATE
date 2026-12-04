@@ -371,11 +371,11 @@ function WhatIf({
   verdict,
   runId,
   onNewVerdict,
-}: {
+}: Readonly<{
   verdict: Verdict;
   runId: string;
   onNewVerdict: (v: Verdict, runId: string) => void;
-}) {
+}>) {
   const weakest = verdict.weakest_dimension ?? "differentiation";
   const [dim, setDim] = useState<Dimension>(weakest);
   const current = verdict.scores.find((s) => s.dimension === dim)?.score ?? 0;
@@ -456,11 +456,11 @@ function ChallengeBox({
   verdict,
   runId,
   onNewVerdict,
-}: {
+}: Readonly<{
   verdict: Verdict;
   runId: string;
   onNewVerdict: (v: Verdict, runId: string) => void;
-}) {
+}>) {
   const [dim, setDim] = useState<Dimension>("competition");
   const [claim, setClaim] = useState("");
   const [ids, setIds] = useState<string[]>([]);

@@ -62,7 +62,7 @@ export function IdeasPage() {
   );
 }
 
-function Versions({ idea, onChanged }: { idea: Idea; onChanged: () => void }) {
+function Versions({ idea, onChanged }: Readonly<{ idea: Idea; onChanged: () => void }>) {
   const [versions, setVersions] = useState<IdeaVersion[] | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);

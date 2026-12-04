@@ -79,11 +79,11 @@ export function RunPanel({
   run,
   steps,
   onDecide,
-}: {
+}: Readonly<{
   run: RunSnapshot | null;
   steps: LiveStep[];
   onDecide: (approve: boolean) => void;
-}) {
+}>) {
   if (!run) {
     return (
       <div className="panel" aria-live="polite">
