@@ -1,0 +1,110 @@
+# M6 knowledge base: one image, two uses.
+#  - A Deployment serves POST /search, GET /cards/{id} and GET /stats (M3's retriever).
+#  - The CronJob `kb-ingest` runs `python -m kb_service.ingest`: raw items the scouts saw
+#    since the last successful run -> idea cards -> chunks -> embeddings (M6i).
+# The models are inside the image (no download at start, nothing to reach outside the
+# cluster). Each pod loads them into memory, hence the higher memory limits.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb
+  namespace: idea-validator
+  labels: { app: kb }
+spec:
+  selector: { app: kb }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: kb } }
+  template:
+    metadata: { labels: { app: kb } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: kb
+          image: ideagate-kb:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: MODEL_THREADS, value: "2" }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          # Loading two models on a busy node can take a while: liveness checks begin
+          # only after /health has answered once, within 3 minutes.
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 384Mi }
+            limits: { cpu: 1000m, memory: 768Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+# Ingestion every 6 hours, 30 minutes after the hn scout (the most frequent source), so
+# new items become searchable within the hour. Forbid: runs never overlap. A retry is
+# safe: card ids come from the source items, and unchanged cards are skipped.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kb-ingest
+  namespace: idea-validator
+  labels: { app: kb-ingest }
+spec:
+  schedule: "45 */6 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata: { labels: { app: kb-ingest } }
+        spec:
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+          containers:
+            - name: ingest
+              image: ideagate-kb:dev
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "kb_service.ingest"]
+              env:
+                - { name: MODEL_THREADS, value: "2" }
+                - name: DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { cpu: 1500m, memory: 768Mi }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 64Mi }

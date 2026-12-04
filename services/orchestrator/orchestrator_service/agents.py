@@ -138,6 +138,34 @@ class StubRetriever(Agent[ValidateContext, list[EvidenceItem]]):
         )
 
 
+class HttpRetriever(Agent[ValidateContext, list[EvidenceItem]]):
+    """The real M6 retrieval: hybrid search in the knowledge base for the idea's text.
+    The hits are EvidenceItems that later agents must cite by id. Errors raise, so the
+    runner retries and traces them like any step."""
+
+    name = "retriever"
+    kind: StepKind = "tool_call"
+    tool: str | None = "kb.search"
+    LIMIT = 10
+    estimate: Usage = Usage(steps=1, pages=LIMIT)
+    MAX_QUERY_CHARS = 500
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[list[EvidenceItem]]:
+        query = " ".join(ctx.idea_text.split())[: self.MAX_QUERY_CHARS]
+        response = await self.client.post("/search", json={"query": query, "limit": self.LIMIT})
+        response.raise_for_status()
+        items = [EvidenceItem.model_validate(h["evidence"]) for h in response.json()["hits"]]
+        sources = len({i.source for i in items})
+        return AgentOutput(
+            value=items,
+            pages=len(items),
+            summary=f"{len(items)} evidence items from {sources} sources",
+        )
+
+
 class StubScorer(Agent[ValidateContext, DimensionScore]):
     """Stands in for one M9 scorer. Cites evidence, or abstains when there is none."""
 

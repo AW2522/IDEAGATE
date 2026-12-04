@@ -13,6 +13,7 @@ resources:
   - traces.yaml
   - tools.yaml
   - scouts.yaml
+  - kb.yaml
   - orchestrator.yaml
   - gateway.yaml
   - ui.yaml

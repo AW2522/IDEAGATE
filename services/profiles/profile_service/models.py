@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import UserDefinedType
 
 # JSONB on Postgres (indexable), plain JSON elsewhere (SQLite in unit tests).
 JsonType = JSON().with_variant(JSONB(), "postgresql")  # type: ignore[no-untyped-call]
@@ -137,3 +148,80 @@ class RawItem(Base):
         DateTime(timezone=True), default=utc_now, index=True
     )
     seen_count: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Vector(UserDefinedType[list[float]]):
+    """pgvector's `vector(n)` column. M2 never reads embeddings; the type is declared here
+    so the model matches migration 0003 (the knowledge base, M6, reads and writes it)."""
+
+    cache_ok = True
+
+    def __init__(self, dim: int) -> None:
+        self.dim = dim
+
+    def get_col_spec(self, **kw: Any) -> str:
+        return f"vector({self.dim})"
+
+
+EMBEDDING_DIM = 384  # bge-small-en-v1.5 (ADR 0008)
+
+
+class IdeaCardRecord(Base):
+    """A product, company or project built from a raw item by ingestion (M6i). A card that
+    duplicates an earlier one keeps its row (re-runs stay stable) but points to it in
+    `duplicate_of` and is left out of search."""
+
+    __tablename__ = "idea_cards"
+    __table_args__ = (UniqueConstraint("source", "external_id"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16))
+    external_id: Mapped[str] = mapped_column(String(128))
+    name: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(String(500))
+    problem: Mapped[str] = mapped_column(Text, default="")
+    customer: Mapped[str] = mapped_column(Text, default="")
+    niche_tags: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    stage: Mapped[str] = mapped_column(String(32))
+    funding_usd: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str] = mapped_column(String(2000))
+    url_key: Mapped[str] = mapped_column(String(300), index=True)
+    name_key: Mapped[str | None] = mapped_column(String(200), index=True)
+    published_at: Mapped[date | None] = mapped_column(Date, index=True)
+    fetched_at: Mapped[date] = mapped_column(Date)
+    text: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    duplicate_of: Mapped[str | None] = mapped_column(ForeignKey("idea_cards.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class CardChunk(Base):
+    """One searchable piece of a card: its text (full-text index) and its embedding
+    (HNSW index). Evidence ids are `<card id>#c<chunk_no>`."""
+
+    __tablename__ = "card_chunks"
+    card_id: Mapped[str] = mapped_column(
+        ForeignKey("idea_cards.id", ondelete="CASCADE"), primary_key=True
+    )
+    chunk_no: Mapped[int] = mapped_column(Integer, primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class IngestRun(Base):
+    """One ingestion run (M6i): what it saw and changed. The last successful run's start
+    is where the next incremental run begins; the history feeds freshness reports."""
+
+    __tablename__ = "ingest_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16))  # running | ok | failed
+    full: Mapped[int] = mapped_column(Integer, default=0)  # 1 = re-read every raw item
+    raw_seen: Mapped[int] = mapped_column(Integer, default=0)
+    cards_new: Mapped[int] = mapped_column(Integer, default=0)
+    cards_updated: Mapped[int] = mapped_column(Integer, default=0)
+    cards_unchanged: Mapped[int] = mapped_column(Integer, default=0)
+    duplicates: Mapped[int] = mapped_column(Integer, default=0)
+    chunks_embedded: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)

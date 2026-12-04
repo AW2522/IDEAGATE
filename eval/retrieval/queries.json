@@ -1,0 +1,287 @@
+{
+  "labelled_by": "Claude (AI) from pooled candidates; to be reviewed by the team",
+  "queries": [
+    {
+      "id": "q01",
+      "query": "flashcards app for students preparing for exams",
+      "relevant": [
+        "github:533055653",
+        "hn:50676994",
+        "hn:50739421",
+        "github:766467462",
+        "github:7716883",
+        "hn:46459623",
+        "yc:miyagi-labs",
+        "yc:educato"
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "invoice automation for small businesses",
+      "relevant": [
+        "yc:delegasi",
+        "yc:ledgerup",
+        "yc:lighthouz-ai",
+        "yc:inbuild",
+        "yc:invopop",
+        "hn:50687045",
+        "hn:50671188"
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "open source tool to monitor kubernetes clusters",
+      "relevant": [
+        "yc:skyhook",
+        "github:855207363",
+        "yc:middleware",
+        "yc:highlight-io"
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "mental health support chatbot",
+      "relevant": [
+        "yc:sonia",
+        "yc:koko-2",
+        "yc:allia-health"
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "AI assistant that reviews pull requests and code",
+      "relevant": [
+        "yc:terracotta-ai",
+        "yc:cubic",
+        "yc:sensorsurf",
+        "github:1368596582"
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "personal finance budgeting app",
+      "relevant": [
+        "yc:envelope",
+        "yc:maxi",
+        "hn:50716626"
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "telemedicine platform for remote patient care",
+      "relevant": [
+        "yc:clinikally",
+        "yc:copper-health"
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "note taking app with markdown and local files",
+      "relevant": [
+        "github:468643443",
+        "github:49516849",
+        "github:101451042",
+        "github:48593559",
+        "github:774993540",
+        "github:353775942",
+        "github:323279421",
+        "hn:50714466",
+        "hn:50664165"
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "secrets and password management for developers",
+      "relevant": [
+        "yc:infisical",
+        "hn:50735725",
+        "hn:50715407",
+        "hn:50717116",
+        "hn:50670914"
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "AI recruiting tool that screens job candidates",
+      "relevant": [
+        "yc:lightscreen-ai",
+        "yc:alex-com",
+        "yc:perfectly",
+        "yc:asendia-ai",
+        "yc:spott",
+        "yc:contrario",
+        "yc:tryprism",
+        "yc:peoplebox"
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "carbon emissions tracking for companies",
+      "relevant": [
+        "yc:greentally",
+        "yc:offstream",
+        "yc:orbio-earth"
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "AI contract review for lawyers",
+      "relevant": [
+        "yc:pincites",
+        "yc:lexi",
+        "yc:index-law"
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "property management software for landlords",
+      "relevant": [
+        "yc:averyiq",
+        "yc:brickwise",
+        "yc:atlia",
+        "yc:prohostai",
+        "yc:haven-2",
+        "yc:assembly-hoa",
+        "yc:trigo"
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "route optimisation for delivery fleets",
+      "relevant": [
+        "yc:fleetline",
+        "yc:dayjob",
+        "yc:flott-hq",
+        "yc:maximal",
+        "yc:truemetrics"
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "AI video editing for creators",
+      "relevant": [
+        "yc:magic-hour",
+        "yc:cardboard",
+        "yc:sync-2",
+        "yc:wideframe",
+        "github:1177402105",
+        "yc:palmier",
+        "yc:waffle",
+        "yc:usenarrative",
+        "github:1203468533",
+        "yc:kestroll",
+        "yc:golpo"
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "language learning app",
+      "relevant": [
+        "yc:pingo",
+        "yc:univerbal",
+        "yc:issen",
+        "yc:parrot",
+        "yc:read-bean",
+        "yc:doomersion",
+        "yc:toko",
+        "github:225245314",
+        "yc:fluently"
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "privacy friendly self-hosted web analytics",
+      "relevant": [
+        "hn:46324801",
+        "hn:50690360"
+      ]
+    },
+    {
+      "id": "q19",
+      "query": "LLM observability and evaluation platform",
+      "relevant": [
+        "yc:baserun",
+        "yc:helicone",
+        "yc:langfuse",
+        "yc:parea",
+        "yc:respan",
+        "hn:48120912",
+        "hn:50706105",
+        "yc:chatter",
+        "yc:llm-stats",
+        "hn:50716027"
+      ]
+    },
+    {
+      "id": "q20",
+      "query": "Postgres database tooling and migrations",
+      "relevant": [
+        "hn:50678252",
+        "yc:pgdog",
+        "yc:peerdb",
+        "yc:paradedb",
+        "yc:lantern-2",
+        "hn:50667491",
+        "hn:50682897",
+        "hn:50699675",
+        "hn:50351409"
+      ]
+    },
+    {
+      "id": "q21",
+      "query": "warehouse automation with robots",
+      "relevant": [
+        "yc:autopallet-robotics",
+        "yc:servo7",
+        "yc:remy-ai",
+        "yc:yondu",
+        "yc:inloop-robotics",
+        "yc:theseus-robotics",
+        "yc:flux-auto"
+      ]
+    },
+    {
+      "id": "q22",
+      "query": "tools for indie game developers",
+      "relevant": [
+        "yc:star",
+        "yc:glade",
+        "yc:codewisp",
+        "yc:magnaplay",
+        "github:524595482"
+      ]
+    },
+    {
+      "id": "q23",
+      "query": "customer support automation with AI agents",
+      "relevant": [
+        "yc:fini",
+        "yc:yuma-ai",
+        "yc:pylon-2",
+        "yc:minimal-ai",
+        "yc:giga"
+      ]
+    },
+    {
+      "id": "q24",
+      "query": "command line productivity tool for the terminal",
+      "relevant": [
+        "github:590604203",
+        "github:47524979",
+        "github:66150122",
+        "github:663900193"
+      ]
+    },
+    {
+      "id": "q25",
+      "query": "AI tutor that helps students study",
+      "relevant": [
+        "yc:general-learning",
+        "yc:youlearn",
+        "yc:excellence-learning",
+        "yc:studdy",
+        "yc:miyagi-labs"
+      ]
+    }
+  ]
+}

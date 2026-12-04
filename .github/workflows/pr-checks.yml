@@ -1,5 +1,4 @@
 # Runs on every pull request. All jobs are required checks on main.
-# Job still to come when the knowledge base is built: retrieval quality gate.
 name: pr-checks
 on:
   pull_request:
@@ -9,6 +8,19 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    # Real Postgres with pgvector for the knowledge base tests (vector and full-text
+    # search cannot run on SQLite). KB_TESTS_REQUIRED makes them fail instead of skip.
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      KB_TEST_DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      KB_TESTS_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,10 +38,47 @@ jobs:
           services/orchestrator/orchestrator_service
           services/tools/tool_service
           services/scouts/scout_service
+          services/kb/kb_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
         run: pytest libs services
+
+  # Retrieval quality gate (M6): ingest a frozen sample of real cards with the real
+  # models, run the labelled queries, and fail if recall@10 or MRR@10 drops below the
+  # committed baseline (eval/retrieval/baseline.json) by more than the tolerance.
+  retrieval:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      MODELS_DIR: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      # Only what the gate runs (M6 and M2's migrations), from the hash-locked files the
+      # images use: wheels only, no setup scripts, exact versions.
+      - name: Install the knowledge base and migration dependencies
+        run: >
+          pip install --only-binary :all: --require-hashes
+          -r services/kb/requirements.lock -r services/profiles/requirements.lock
+      - name: Cache the models (pinned by commit and sha256 in fetch_models.py)
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('scripts/fetch_models.py') }}
+      - name: Fetch the models (hashes checked)
+        run: python scripts/fetch_models.py .models
+      - name: Evaluate retrieval against the baseline
+        run: python scripts/eval_retrieval.py --check
 
   ui:
     runs-on: ubuntu-latest
@@ -68,7 +117,7 @@ jobs:
       # One image failing must not cancel the others: each is a separate required check.
       fail-fast: false
       matrix:
-        service: [verdict, profiles, traces, orchestrator, tools, scouts, gateway, ui]
+        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

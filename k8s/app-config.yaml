@@ -13,6 +13,7 @@ data:
   TRACES_URL: http://traces:8000
   TOOLS_URL: http://tools:8000
   SCOUTS_URL: http://scouts:8000   # M3 Discover uses the real scouts
+  KB_URL: http://kb:8000           # M3 Validate retrieves evidence from M6
   # Sent with every request to a public source (M5); identifies the project honestly.
   SCOUT_USER_AGENT: IdeaGate-student-project/0.1 (CS4032 coursework)
   # Per-run budget (M3). Going over it pauses the run until the user approves.

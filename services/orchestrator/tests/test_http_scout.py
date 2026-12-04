@@ -9,7 +9,12 @@ import httpx
 import pytest
 
 from ideagate_common.schemas import StudentProfile
-from orchestrator_service.agents import DiscoverContext, HttpScout
+from orchestrator_service.agents import (
+    DiscoverContext,
+    HttpRetriever,
+    HttpScout,
+    ValidateContext,
+)
 
 
 def _context(**profile: object) -> DiscoverContext:
@@ -53,3 +58,40 @@ def test_scout_errors_raise_so_the_runner_retries() -> None:
     )
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(HttpScout("yc", client).run(_context()))
+
+
+def _validate_context(idea: str) -> ValidateContext:
+    return ValidateContext(profile=_context().profile, idea_text=idea)
+
+
+def test_retriever_returns_kb_hits_as_evidence() -> None:
+    sent: list[dict[str, object]] = []
+    evidence = {
+        "evidence_id": "card_abc#c2",
+        "card_id": "card_abc",
+        "quote": "Flashcards from lecture notes",
+        "source": "hn",
+        "url": "https://news.ycombinator.com/item?id=1",
+        "retrieved_at": "2026-12-03T10:00:00Z",
+    }
+
+    def kb(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/search"
+        sent.append(json.loads(request.content))
+        hit = {"evidence": evidence, "name": "x", "score": 1.0, "fused": 0.1, "niche_tags": []}
+        return httpx.Response(200, json={"query": "q", "count": 1, "hits": [hit]})
+
+    client = httpx.AsyncClient(base_url="http://kb", transport=httpx.MockTransport(kb))
+    out = asyncio.run(HttpRetriever(client).run(_validate_context("  An app\n for flashcards  ")))
+    assert sent == [{"query": "An app for flashcards", "limit": 10}]
+    assert [e.evidence_id for e in out.value] == ["card_abc#c2"]
+    assert out.pages == 1 and out.model is None
+
+
+def test_retriever_errors_raise_so_the_runner_retries() -> None:
+    client = httpx.AsyncClient(
+        base_url="http://kb",
+        transport=httpx.MockTransport(lambda _: httpx.Response(503, json={"detail": "x"})),
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(HttpRetriever(client).run(_validate_context("idea")))

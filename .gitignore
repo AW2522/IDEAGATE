@@ -49,3 +49,6 @@ CLAUDE.md
 
 # Jenkins update-center index downloaded for ci/jenkins/lock_plugins.py
 ci/jenkins/update-center*.json
+
+# ONNX models fetched by scripts/fetch_models.py (CI retrieval gate, local runs)
+.models/
