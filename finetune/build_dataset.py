@@ -91,10 +91,13 @@ def labelled_ids() -> set[str]:
     return {item for q in data["queries"] for item in q["relevant"]}
 
 
-def pick_ideas(db_url: str, per_source: int) -> list[dict[str, Any]]:
+def pick_ideas(
+    db_url: str, per_source: int, extra: int = 0, extra_split: str = "test"
+) -> list[dict[str, Any]]:
     skip = labelled_ids()
     rng = random.Random(SEED)
     ideas: list[dict[str, Any]] = []
+    products: list[Any] = []
     with psycopg.connect(db_url) as conn:
         for source in ("yc", "hn", "github"):
             rows = conn.execute(
@@ -104,9 +107,18 @@ def pick_ideas(db_url: str, per_source: int) -> list[dict[str, Any]]:
                 (source,),
             ).fetchall()
             rows = [r for r in rows if f"{r[1]}:{r[2]}" not in skip]
-            for card_id, src, _ext, name, summary in rng.sample(rows, per_source):
+            chosen = rng.sample(rows, per_source)
+            for card_id, src, _ext, name, summary in chosen:
                 text = f"{name}: {' '.join(summary.split())}"
                 ideas.append({"card_id": card_id, "source": src, "text": text[:600]})
+            if source != "hn":  # YC and GitHub cards are always products
+                taken = {r[0] for r in chosen}
+                products.extend(r for r in rows if r[0] not in taken)
+    # Top-up (after review dropped non-ideas): more product ideas, never one used above,
+    # drawn with their own seed so the first sample stays exactly the same.
+    for card_id, src, _ext, name, summary in random.Random(SEED + 1).sample(products, extra):
+        text = f"{name}: {' '.join(summary.split())}"
+        ideas.append({"card_id": card_id, "source": src, "text": text[:600], "split": extra_split})
     return ideas
 
 
@@ -187,7 +199,7 @@ async def draft_label(
                 "score": round(answer.score, 1),
                 "confidence": round(answer.confidence, 2),
                 "evidence_ids": cited,
-                "reason": " ".join(answer.reason.split())[:300],
+                "reason": " ".join(answer.reason.split())[:1000],  # trimmed by splits.py
                 "abstain": answer.abstain,
             }
             return label, model
@@ -202,6 +214,8 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ideas", type=int, default=60, help="total ideas (6 rows each)")
     parser.add_argument("--kb", default="http://localhost:8006")
+    parser.add_argument("--extra", type=int, default=0, help="extra product ideas (top-up)")
+    parser.add_argument("--extra-split", default="test", choices=["train", "test"])
     parser.add_argument(
         "--teachers",
         default="openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
@@ -211,8 +225,8 @@ async def main() -> int:
 
     env = read_env(ROOT / ".env")
     rubrics = load_rubrics(ROOT / "rubrics")
-    ideas = pick_ideas(host_database_url(env), args.ideas // 3)
-    order = sorted(i["card_id"] for i in ideas)
+    ideas = pick_ideas(host_database_url(env), args.ideas // 3, args.extra, args.extra_split)
+    order = sorted(i["card_id"] for i in ideas if "split" not in i)  # top-ups keep their split
     random.Random(SEED).shuffle(order)
     test_ids = set(order[: round(len(order) * TEST_SHARE)])
 
@@ -263,7 +277,7 @@ async def main() -> int:
                     "source": idea["source"],
                     "dimension": dim.value,
                     "rubric": rubric.tag,
-                    "split": split_of(idea["card_id"], test_ids),
+                    "split": idea.get("split") or split_of(idea["card_id"], test_ids),
                     "teacher": teacher,
                     "label": label,
                     "review": {"status": "draft"},

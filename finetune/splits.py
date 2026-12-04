@@ -52,10 +52,28 @@ def final_label(row: dict[str, Any], review: dict[str, Any] | None) -> dict[str,
     return label
 
 
+MAX_REASON = 300
+
+
+def tidy_reason(reason: str) -> str:
+    """At most MAX_REASON characters, ending on a whole sentence (or word), never mid-word:
+    a training target that stops mid-sentence teaches the model to do the same."""
+    reason = " ".join(reason.split())
+    if len(reason) < MAX_REASON:  # exactly MAX_REASON: may have been cut by an older build
+        return reason
+    cut = reason[:MAX_REASON]
+    end = cut.rfind(". ")
+    if end >= MAX_REASON // 2:
+        return cut[: end + 1]
+    return cut[: cut.rfind(" ")].rstrip(",;:") + "."
+
+
 def answer_text(label: dict[str, Any]) -> str:
     """The assistant reply exactly as M9's parser expects it: one compact JSON object."""
     keys = ("score", "confidence", "evidence_ids", "reason", "abstain")
-    return json.dumps({k: label[k] for k in keys}, ensure_ascii=False)
+    out = {k: label[k] for k in keys}
+    out["reason"] = tidy_reason(out["reason"])
+    return json.dumps(out, ensure_ascii=False)
 
 
 def show(split: str) -> None:

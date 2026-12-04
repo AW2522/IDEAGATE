@@ -18,9 +18,9 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
-from ideagate_common.llm import OpenAICompatClient
+from ideagate_common.llm import FallbackClient, LLMClient, OpenAICompatClient
 from ideagate_common.schemas import (
     Dimension,
     EstimateRequest,
@@ -37,6 +37,7 @@ SCORES = Counter("scorer_scores_total", "Scores produced", ["dimension", "outcom
 TOKENS = Counter("scorer_tokens_total", "Model tokens used", ["direction"])
 COST = Counter("scorer_cost_usd_total", "Model cost in US dollars")
 LATENCY = Histogram("scorer_latency_seconds", "Time per score", ["dimension"])
+FALLBACKS = Gauge("scorer_model_fallbacks_total", "Scores the hosted model gave because M10 failed")
 
 NICHE_DIMENSIONS = {Dimension.DEMAND_PAIN, Dimension.COMPETITION}
 
@@ -53,12 +54,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     analyst_url = env("ANALYST_URL", "").rstrip("/")
     analyst = httpx.AsyncClient(base_url=analyst_url, timeout=10) if analyst_url else None
-    llm = OpenAICompatClient(
+    hosted = OpenAICompatClient(
         llm_http,
         model,
         env("LLM_REASONING_EFFORT", "low"),
         int(env("LLM_MAX_CONCURRENT", "3")),
     )
+    # M10: the fine-tuned model, when deployed, scores first; the hosted model is the
+    # fallback for invalid output or an outage (Project Guide 6.2).
+    model_url = env("MODEL_URL", "").rstrip("/")
+    model_http = (
+        httpx.AsyncClient(base_url=model_url, timeout=float(env("MODEL_TIMEOUT_SECONDS", "60")))
+        if model_url
+        else None
+    )
+    llm: LLMClient = hosted
+    if model_http is not None:
+        tuned = OpenAICompatClient(model_http, env("MODEL_NAME", "scorer-lora@v1"), "", 1)
+        fallback = FallbackClient(tuned, hosted)
+        FALLBACKS.set_function(lambda: fallback.fallbacks)
+        llm = fallback
     prices = Prices(float(env("LLM_PRICE_IN_PER_M", "0")), float(env("LLM_PRICE_OUT_PER_M", "0")))
     app.state.scorer = Scorer(llm, rubrics, prices)
     app.state.analyst = analyst
@@ -67,6 +82,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await llm_http.aclose()
+        if model_http is not None:
+            await model_http.aclose()
         if analyst is not None:
             await analyst.aclose()
 
