@@ -143,7 +143,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/ready")
+@app.get("/ready", responses={503: {"description": "The model settings are missing"}})
 def ready(request: Request) -> dict[str, str]:
     if not request.app.state.configured:
         raise HTTPException(503, "LLM_BASE_URL, LLM_API_KEY and LLM_MODEL must be set")

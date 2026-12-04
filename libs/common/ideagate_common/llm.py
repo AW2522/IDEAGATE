@@ -100,12 +100,24 @@ class ReplayClient:
         self.responses = list(responses)
         self.model = model
         self.calls: list[tuple[str, str]] = []
+        self.last_max_tokens = 0
 
     async def complete(self, system: str, user: str, max_tokens: int) -> Completion:
+        await asyncio.sleep(0)  # behave like a real call: yield to the event loop
         self.calls.append((system, user))
+        self.last_max_tokens = max_tokens
         if not self.responses:
             raise LLMError("no recorded response left")
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item
         return Completion(item, len(system + user) // 4, len(item) // 4, self.model)
+
+
+def strip_fence(text: str) -> str:
+    """Remove a ```json ... ``` wrapper some models put around JSON (no regex backtracking)."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text[3:]
+        text = text.removeprefix("json")
+    return text.removesuffix("```").strip()

@@ -92,8 +92,10 @@ def test_features_follow_the_rubric_and_stay_in_range() -> None:
         assert 0 <= f["feature_score"] <= 5
         assert set(RUBRICS.rubrics[d].features) <= set(f), d
     demand = compute(Dimension.DEMAND_PAIN, IDEA, PROFILE, EVIDENCE, NicheSignal(growth=0.4))
-    assert demand["n_sources"] == 3 and demand["n_platforms"] == 3
-    assert demand["complaint_count"] == 1 and demand["trend_growth"] == 0.4
+    assert demand["n_sources"] == 3
+    assert demand["n_platforms"] == 3
+    assert demand["complaint_count"] == 1
+    assert demand["trend_growth"] == 0.4
 
 
 def test_risk_flags_regulated_domains() -> None:
@@ -101,14 +103,16 @@ def test_risk_flags_regulated_domains() -> None:
     risky = compute(
         Dimension.RISK, "patient symptom app with bank payment", PROFILE, [], NicheSignal()
     )
-    assert safe["feature_score"] == 5 and risky["risk_flags"] == 2
+    assert safe["feature_score"] == 5
+    assert risky["risk_flags"] == 2
     assert risky["feature_score"] < 3
 
 
 def test_feasibility_penalises_gpu_work_on_a_laptop() -> None:
     web = compute(Dimension.FEASIBILITY, "react app", PROFILE, [], NicheSignal())
     gpu = compute(Dimension.FEASIBILITY, "train a vision model", PROFILE, [], NicheSignal())
-    assert gpu["compute_ok"] == 0 and gpu["feature_score"] < web["feature_score"]
+    assert gpu["compute_ok"] == 0
+    assert gpu["feature_score"] < web["feature_score"]
 
 
 # ------------------------------------------------------------------ scoring
@@ -120,27 +124,35 @@ def test_valid_answer_blends_model_and_features_and_cites_ids() -> None:
     s = out.score
     feature = s.features["feature_score"]
     assert s.score == pytest.approx(round(0.7 * 4 + 0.3 * feature, 2))
-    assert s.evidence_ids == ["card_a#c0", "card_b#c0"] and not s.abstained
-    assert s.rubric_version == "demand_pain@v1" and s.model == "replay@v0"
-    assert out.attempts == 1 and out.cost_usd > 0 and out.rubrics_version == "r1"
+    assert s.evidence_ids == ["card_a#c0", "card_b#c0"]
+    assert not s.abstained
+    assert s.rubric_version == "demand_pain@v1"
+    assert s.model == "replay@v0"
+    assert out.attempts == 1
+    assert out.cost_usd > 0
+    assert out.rubrics_version == "r1"
 
 
 def test_no_evidence_abstains_without_calling_the_model() -> None:
     llm = ReplayClient([])
     out = run(Scorer(llm, RUBRICS), req(evidence=[]))
-    assert out.score.abstained and llm.calls == [] and out.tokens_in == 0
+    assert out.score.abstained
+    assert llm.calls == []
+    assert out.tokens_in == 0
 
 
 def test_invalid_json_is_retried_once() -> None:
     llm = ReplayClient(["Sure! here is the score: 4", "```json\n" + answer() + "\n```"])
     out = run(Scorer(llm, RUBRICS), req())
-    assert not out.score.abstained and out.attempts == 2
+    assert not out.score.abstained
+    assert out.attempts == 2
     assert "not valid JSON" in llm.calls[1][1]
 
 
 def test_invalid_output_twice_abstains() -> None:
     out = run(Scorer(ReplayClient(["{}", '{"score": 9}']), RUBRICS), req())
-    assert out.score.abstained and out.attempts == 2
+    assert out.score.abstained
+    assert out.attempts == 2
     assert "invalid model output" in out.score.reason
 
 
@@ -148,15 +160,18 @@ def test_invented_evidence_ids_are_dropped_or_abstain() -> None:
     mixed = run(
         Scorer(ReplayClient([answer(evidence_ids=["card_a#c0", "card_zz#c9"])]), RUBRICS), req()
     )
-    assert mixed.score.evidence_ids == ["card_a#c0"] and mixed.score.features["unknown_ids"] == 1
+    assert mixed.score.evidence_ids == ["card_a#c0"]
+    assert mixed.score.features["unknown_ids"] == 1
     assert mixed.score.confidence == pytest.approx(0.72)
     invented = run(Scorer(ReplayClient([answer(evidence_ids=["card_zz#c9"])]), RUBRICS), req())
-    assert invented.score.abstained and "no retrieved evidence" in invented.score.reason
+    assert invented.score.abstained
+    assert "no retrieved evidence" in invented.score.reason
 
 
 def test_model_error_or_timeout_abstains() -> None:
     out = run(Scorer(ReplayClient([LLMError("model unreachable: ReadTimeout")]), RUBRICS), req())
-    assert out.score.abstained and "ReadTimeout" in out.score.reason
+    assert out.score.abstained
+    assert "ReadTimeout" in out.score.reason
 
 
 def test_poisoned_evidence_is_quoted_as_data() -> None:
@@ -171,9 +186,11 @@ def test_poisoned_evidence_is_quoted_as_data() -> None:
 def test_estimate_uses_the_model_or_a_labelled_fallback() -> None:
     scorer = Scorer(ReplayClient(['{"hours": 240, "reason": "web app"}', "nope"]), RUBRICS)
     hours, reason, t_in, _ = asyncio.run(scorer.estimate(IDEA, PROFILE))
-    assert hours == 240 and t_in > 0
+    assert hours == 240
+    assert t_in > 0
     hours, reason, _, _ = asyncio.run(scorer.estimate(IDEA, PROFILE))
-    assert hours > 0 and reason.startswith("rule of thumb")
+    assert hours > 0
+    assert reason.startswith("rule of thumb")
 
 
 # ------------------------------------------------------------------ API
@@ -217,11 +234,21 @@ def test_rate_limit_is_retried_and_errors_hide_the_body() -> None:
         ) as http:
             llm = OpenAICompatClient(http, "m", "low")
             done = await llm.complete("s", "u", 50)
-            assert done.tokens_in == 10 and json.loads(done.text)["score"] == 4
+            assert done.tokens_in == 10
+            assert json.loads(done.text)["score"] == 4
             with pytest.raises(LLMError, match="HTTP 401") as err:
                 await llm.complete("s", "u", 50)
             assert "sk-secret" not in str(err.value)
 
     asyncio.run(go())
     assert sent[0]["response_format"] == {"type": "json_object"}
-    assert sent[0]["reasoning_effort"] == "low" and sent[0]["temperature"] == 0
+    assert sent[0]["reasoning_effort"] == "low"
+    assert sent[0]["temperature"] == 0
+
+
+def test_strip_fence_removes_markdown_wrappers_only() -> None:
+    from ideagate_common.llm import strip_fence
+
+    assert strip_fence('```json\n{"score": 3}\n```') == '{"score": 3}'
+    assert strip_fence('```{"a": 1}```') == '{"a": 1}'
+    assert strip_fence(' {"a": 1} ') == '{"a": 1}'
