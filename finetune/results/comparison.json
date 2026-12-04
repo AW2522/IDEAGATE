@@ -1,0 +1,13 @@
+[
+  {
+    "model": "base",
+    "n": 60,
+    "mae": 2.64,
+    "within_1": 0.23,
+    "abstain_agreement": 0.73,
+    "valid_json": 0.92,
+    "real_evidence": 0.93,
+    "latency_s": 64.36,
+    "cost_per_score_usd": 0.0
+  }
+]
