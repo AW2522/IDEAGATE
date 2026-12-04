@@ -93,7 +93,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Hybrid search (pgvector + full text) with reranking *(RRF of both, cross-encoder over the top 30)*
 - [x] Filters by date, source and niche; card ids on every evidence item *(evidence ids `card_x#cN`)*
 - [x] Freshness and coverage tracking *(`GET /stats` + Prometheus gauges: cards per source, newest item, last ingest, niche coverage)*
-- [ ] Retrieval quality on at least 20 hand-written queries; CI gate fails below baseline
+- [x] Retrieval quality on at least 20 hand-written queries; CI gate fails below baseline *(24 queries, `retrieval` job; hybrid + rerank recall@10 0.87, MRR 0.95)*
 
 ### M7 Niche and Trend Analyst
 - [ ] Cards clustered into named niches
@@ -159,7 +159,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Unit tests including the Verdict Engine
 - [x] Docker build and image scan (Trivy)
 - [x] Component tests (UI)
-- [ ] Retrieval quality gate
+- [x] Retrieval quality gate *(`retrieval` job, PR #10)*
 - [x] Kubernetes manifest validation *(kubeconform `manifests` job, green on PR #6)*
 
 ### Jenkins (after merge and nightly)
@@ -173,7 +173,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ### Kubernetes
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets and scout CronJobs done)*
+- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
