@@ -79,3 +79,37 @@ spec:
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 127.0.0.0/8]
       ports:
         - { protocol: TCP, port: 443 }
+---
+# M12 checks claims with the hosted model (Groq): same narrow rule as M9.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: critic-to-internet
+  namespace: idea-validator
+spec:
+  podSelector: { matchLabels: { app: critic } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+# M8 (Ideator and Skeptic) calls the hosted model: same narrow rule as M9.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: generator-to-internet
+  namespace: idea-validator
+spec:
+  podSelector: { matchLabels: { app: generator } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - { protocol: TCP, port: 443 }

@@ -20,6 +20,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
+from ideagate_common.llm import OpenAICompatClient
 from ideagate_common.schemas import (
     Dimension,
     EstimateRequest,
@@ -29,7 +30,6 @@ from ideagate_common.schemas import (
 )
 
 from .features import NicheSignal
-from .llm import OpenAICompatClient
 from .rubrics import load_rubrics
 from .scoring import Prices, Scorer
 
@@ -53,7 +53,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     analyst_url = env("ANALYST_URL", "").rstrip("/")
     analyst = httpx.AsyncClient(base_url=analyst_url, timeout=10) if analyst_url else None
-    llm = OpenAICompatClient(llm_http, model, env("LLM_REASONING_EFFORT", "low"))
+    llm = OpenAICompatClient(
+        llm_http,
+        model,
+        env("LLM_REASONING_EFFORT", "low"),
+        int(env("LLM_MAX_CONCURRENT", "3")),
+    )
     prices = Prices(float(env("LLM_PRICE_IN_PER_M", "0")), float(env("LLM_PRICE_OUT_PER_M", "0")))
     app.state.scorer = Scorer(llm, rubrics, prices)
     app.state.analyst = analyst

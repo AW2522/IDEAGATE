@@ -142,3 +142,30 @@ def test_http_scorer_error_raises_for_the_runner() -> None:
     call = HttpScorer(Dimension.RISK, client).run(ctx)
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(call)
+
+
+def test_http_critic_accepts_only_supported_challenges_and_guard_screens() -> None:
+    from ideagate_common.schemas import Dimension, Objection
+    from orchestrator_service.agents import HttpCritic, HttpGuard
+
+    def m12(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if request.url.path == "/screen":
+            return httpx.Response(200, json={"allowed": True, "text": body["text"].upper()})
+        supported = body["claims"][0]["evidence_ids"] == ["card_a#c0"]
+        result = {"claim": "c", "supported": supported, "reason": "r", "method": "model"}
+        return httpx.Response(200, json={"results": [result], "tokens_in": 50})
+
+    client = httpx.AsyncClient(base_url="http://m12", transport=httpx.MockTransport(m12))
+    profile = _context().profile
+    none = asyncio.run(HttpCritic(client).run(ValidateContext(profile=profile, idea_text="x")))
+    assert none.value == []
+    assert none.tokens_in == 0  # no challenge: no call
+    good = Objection(dimension=Dimension.RISK, claim="A risk", evidence_ids=["card_a#c0"])
+    bad = Objection(dimension=Dimension.RISK, claim="A risk", evidence_ids=["card_b#c0"])
+    for objection, accepted in ((good, [good]), (bad, [])):
+        ctx = ValidateContext(profile=profile, idea_text="x", challenge=objection)
+        assert asyncio.run(HttpCritic(client).run(ctx)).value == accepted
+    rail = asyncio.run(HttpGuard(client).run(ValidateContext(profile=profile, idea_text="abc")))
+    assert rail.value.allowed
+    assert rail.value.text == "ABC"

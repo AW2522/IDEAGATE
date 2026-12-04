@@ -1,4 +1,5 @@
-"""The hosted model, behind one small interface so tests can replay recorded answers.
+"""The hosted model (M9 scorers, M12 critic), behind one small interface so tests
+can replay recorded answers.
 
 `OpenAICompatClient` talks to any OpenAI-compatible endpoint (Groq now, xAI or the
 fine-tuned M10 container later: only LLM_BASE_URL and LLM_MODEL change).
@@ -34,13 +35,23 @@ class LLMClient(Protocol):
 
 
 class OpenAICompatClient:
-    RATE_LIMIT_RETRIES = 3
-    MAX_WAIT_S = 4.0
+    """Free tiers allow only a few requests at once: at most `max_concurrent` calls run at
+    the same time per process, and HTTP 429 waits (Retry-After, capped) and retries."""
 
-    def __init__(self, client: httpx.AsyncClient, model: str, reasoning_effort: str = "") -> None:
+    RATE_LIMIT_RETRIES = 5
+    MAX_WAIT_S = 30.0  # Groq's free tier resets its tokens-per-minute window within a minute
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        model: str,
+        reasoning_effort: str = "",
+        max_concurrent: int = 3,
+    ) -> None:
         self.client = client
         self.model = model
         self.reasoning_effort = reasoning_effort
+        self._slots = asyncio.Semaphore(max(1, max_concurrent))
 
     async def complete(self, system: str, user: str, max_tokens: int) -> Completion:
         body: dict[str, object] = {
@@ -57,7 +68,8 @@ class OpenAICompatClient:
             body["reasoning_effort"] = self.reasoning_effort
         for attempt in range(self.RATE_LIMIT_RETRIES + 1):
             try:
-                response = await self.client.post("/chat/completions", json=body)
+                async with self._slots:
+                    response = await self.client.post("/chat/completions", json=body)
             except httpx.HTTPError as exc:
                 raise LLMError(f"model unreachable: {type(exc).__name__}") from exc
             if response.status_code != 429 or attempt == self.RATE_LIMIT_RETRIES:
@@ -67,7 +79,7 @@ class OpenAICompatClient:
                 wait = float(response.headers.get("retry-after", "1"))
             except ValueError:
                 wait = 1.0
-            await asyncio.sleep(min(self.MAX_WAIT_S, max(0.2, wait)) * (attempt + 1))
+            await asyncio.sleep(min(self.MAX_WAIT_S, max(0.5, wait) * (attempt + 1)))
         if response.status_code >= 400:
             # The body may echo the request; keep only the status in logs and traces.
             raise LLMError(f"model returned HTTP {response.status_code}")
@@ -100,3 +112,12 @@ class ReplayClient:
         if isinstance(item, Exception):
             raise item
         return Completion(item, len(system + user) // 4, len(item) // 4, self.model)
+
+
+def strip_fence(text: str) -> str:
+    """Remove a ```json ... ``` wrapper some models put around JSON (no regex backtracking)."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text[3:]
+        text = text.removeprefix("json")
+    return text.removesuffix("```").strip()
