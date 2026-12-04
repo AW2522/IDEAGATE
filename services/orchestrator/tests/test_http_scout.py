@@ -139,9 +139,9 @@ def test_http_scorer_error_raises_for_the_runner() -> None:
         base_url="http://m9", transport=httpx.MockTransport(lambda r: httpx.Response(503))
     )
     ctx = ValidateContext(profile=_context().profile, idea_text="An idea")
-    scorer = HttpScorer(Dimension.RISK, client)
+    call = HttpScorer(Dimension.RISK, client).run(ctx)
     with pytest.raises(httpx.HTTPStatusError):
-        asyncio.run(scorer.run(ctx))
+        asyncio.run(call)
 
 
 def test_http_critic_accepts_only_supported_challenges_and_guard_screens() -> None:
