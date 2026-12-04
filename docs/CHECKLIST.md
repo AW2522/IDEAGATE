@@ -49,9 +49,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Rate limits in Redis (shared by all replicas, `Retry-After`) and input validation
 - [x] Upstream failures hidden: unreachable service 503, upstream crash 502 with no internals
 - [x] UI pages: login/register, profile, ideas list and create
-- [ ] UI pages: Validate, Discover, verdict card, history, compare (need M3/M9)
-- [ ] Live progress stream (SSE): running agent, tool calls, spend *(backend done: `GET /api/runs/{id}/events` streams through nginx; UI page still to build)*
-- [ ] Approval prompt for expensive steps *(backend done: `POST /api/runs/{id}/approval`; UI still to build)*
+- [x] UI pages: Validate, Discover, verdict card (module tabs + dimension filter), history, compare *(every API call verified live through nginx; rendering by vitest)*
+- [x] Live progress stream (SSE): running agent, tool calls, spend (fetch-based stream with polling fallback)
+- [x] Approval prompt for expensive steps (shown in the live run panel)
 - [x] Component tests (UI) in CI; gateway contract tests against the real M2 code
 
 ### M3 Orchestrator *(stub agents until M4-M12 exist; ADR 0005)*
@@ -103,32 +103,32 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ## Phase 3: Agents and user workflows
 
 ### M9 Validation agents
-- [ ] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk
-- [ ] Own rubric, tools and output schema each; computed features plus model judgment
-- [ ] Every score cites evidence ids, otherwise the scorer abstains
-- [ ] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
+- [x] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk *(one call per dimension, six in parallel from M3; live on Groq)*
+- [x] Own rubric, tools and output schema each; computed features plus model judgment *(0.7 model + 0.3 features; M7 niche trend as a tool)*
+- [x] Every score cites evidence ids, otherwise the scorer abstains *(invented ids dropped; replay tests)*
+- [x] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
 
 ### M12 Critic and Guardrails
-- [ ] Claim check against evidence (`POST /check`)
-- [ ] Injection defence: fetched text is data
-- [ ] Input rail; approval above budget
+- [x] Claim check against evidence (`POST /check`) *(rules, then the model; unverified = rejected; live challenge tests)*
+- [x] Injection defence: fetched text is data *(shared patterns in M5 and M12; quotes marked as data in every prompt; poisoned evidence never supports a claim)*
+- [x] Input rail; approval above budget *(`POST /screen` before retrieval; budget stop with approval in M3)*
 
 ### M8 Idea Generator agents
-- [ ] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds)
-- [ ] Every idea cites its gap evidence; ideas defeated with evidence are dropped
-- [ ] Ideas fit the profile; no renamed copies of existing products
+- [x] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds) *(M12 checks every objection; live on compose)*
+- [x] Every idea cites its gap evidence; ideas defeated with evidence are dropped *(foreign ids rejected by code; replay tests)*
+- [x] Ideas fit the profile; no renamed copies of existing products *(profile and interests in the prompt and gap choice; Skeptic compares with similar products; survivors are validated)*
 
 ### User stories (Description Section 2)
 - [ ] U1 Sign up, log in, save a profile that changes later recommendations
-- [ ] U2 Discover: ranked ideas, each with a verdict and short reason
-- [ ] U3 Watch the agents work live (agent, tool calls, spend)
-- [ ] U4 Approve or decline an expensive deep search (cost stated, waits)
+- [x] U2 Discover: ranked ideas, each with a verdict and short reason
+- [x] U3 Watch the agents work live (agent, tool calls, spend)
+- [x] U4 Approve or decline an expensive deep search (cost stated, waits)
 - [ ] U5 Validate own idea; only result-changing clarifying questions
-- [ ] U6 Verdict card: verdict, gates, six scores with evidence links, weights, confidence, stability
-- [ ] U7 "What would make this GO?" with version 2 computed by the engine
-- [ ] U8 Challenge a claim: critic defends or removes it
-- [ ] U9 History, versions, compare two ideas on all six dimensions
-- [ ] U10 INSUFFICIENT EVIDENCE explains what was missing
+- [x] U6 Verdict card: verdict, gates, six scores with evidence links, weights, confidence, stability
+- [x] U7 "What would make this GO?" with version 2 computed by the engine
+- [x] U8 Challenge a claim: critic defends or removes it
+- [x] U9 History, versions, compare two ideas on all six dimensions
+- [x] U10 INSUFFICIENT EVIDENCE explains what was missing
 
 ## Phase 4: Fine-tuning (M10, M10t)
 

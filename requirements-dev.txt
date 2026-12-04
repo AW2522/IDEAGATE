@@ -9,6 +9,9 @@
 -r services/scouts/requirements.txt
 -r services/kb/requirements.txt
 -r services/analyst/requirements.txt
+-r services/scorers/requirements.txt
+-r services/critic/requirements.txt
+-r services/generator/requirements.txt
 pytest==8.3.4
 httpx==0.28.1
 fakeredis==2.26.2

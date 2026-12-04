@@ -1,0 +1,20 @@
+dimension: feasibility
+version: 1
+scale: 0-5  # higher is better for the student
+question: Can this team build a working version with its skills, hours and compute?
+anchors:
+  5: Well inside the team's hours; uses skills they already have; runs on their compute.
+  4: Fits the hours with some margin; one new skill to learn.
+  3: Fits the hours only if scoped down; a few new skills.
+  2: Needs more hours than they have or hard new skills (e.g. hardware, large models).
+  1: Needs far more time, money or compute than the team has.
+  0: Not buildable by this team (licences, regulated hardware, huge data).
+features: [total_hours, skill_overlap, needs_gpu, compute_ok]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - { level: 5, input: "CRUD web app; team knows React and Python; 400 hours available", expected: { score: 5 } }
+  - { level: 4, input: "Chrome extension; team knows JS, not extension APIs; 200 hours", expected: { score: 4 } }
+  - { level: 3, input: "Mobile app with payments; team knows web only; 150 hours", expected: { score: 3 } }
+  - { level: 2, input: "Train a vision model on a laptop; 80 hours", expected: { score: 2 } }
+  - { level: 1, input: "Self-driving delivery robot; 2 students, 10 weeks", expected: { score: 1 } }
+  - { level: 0, input: "New medical device needing clinical trials", expected: { score: 0 } }

@@ -6,7 +6,7 @@ illegal move can be unit-tested without starting any service.
 
     Validate:   CHECKING_CACHE -> RETRIEVING -> SCORING -> CRITIQUING -> DECIDING -> DONE
                 CHECKING_CACHE --cache_hit--> DONE
-    Discover:   SCOUTING -> ANALYSING -> GENERATING -> DONE
+    Discover:   SCOUTING -> ANALYSING -> GENERATING -> VALIDATING -> DONE
     What-if:    DECIDING -> DONE                     (re-uses the stored scores)
     Challenge:  CRITIQUING -> DECIDING -> DONE       (re-uses evidence and scores)
 
@@ -37,6 +37,7 @@ class RunState(StrEnum):
     SCOUTING = "scouting"
     ANALYSING = "analysing"
     GENERATING = "generating"
+    VALIDATING = "validating"  # Discover: survivors go through Validate, then ranked
     NEEDS_APPROVAL = "needs_approval"
     DONE = "done"
     FAILED = "failed"
@@ -61,7 +62,12 @@ STEPS: dict[Workflow, tuple[RunState, ...]] = {
         RunState.CRITIQUING,
         RunState.DECIDING,
     ),
-    Workflow.DISCOVER: (RunState.SCOUTING, RunState.ANALYSING, RunState.GENERATING),
+    Workflow.DISCOVER: (
+        RunState.SCOUTING,
+        RunState.ANALYSING,
+        RunState.GENERATING,
+        RunState.VALIDATING,
+    ),
     Workflow.WHATIF: (RunState.DECIDING,),
     Workflow.CHALLENGE: (RunState.CRITIQUING, RunState.DECIDING),
 }

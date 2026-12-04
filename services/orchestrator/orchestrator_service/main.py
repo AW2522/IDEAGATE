@@ -21,7 +21,17 @@ from pydantic import Field, model_validator
 from ideagate_common.schemas import Dimension, Objection, Strict
 from ideagate_common.tracing import BudgetLimits
 
-from .agents import HttpRetriever, HttpScout, stub_agents
+from .agents import (
+    HttpCritic,
+    HttpEstimator,
+    HttpGenerator,
+    HttpGuard,
+    HttpNicheAnalyst,
+    HttpRetriever,
+    HttpScorer,
+    HttpScout,
+    stub_agents,
+)
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
@@ -59,6 +69,36 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             base_url=settings.kb_url, timeout=settings.orchestrator.policy.timeout_s
         )
         agents.retriever = HttpRetriever(kb)
+    scorers = None
+    if settings.scorers_url:
+        # Real M9 scorers (one hosted-model call each): the agent timeout as well.
+        scorers = httpx.AsyncClient(
+            base_url=settings.scorers_url, timeout=4 * settings.orchestrator.policy.timeout_s
+        )
+        agents.scorers = [HttpScorer(d, scorers) for d in Dimension]
+        agents.estimator = HttpEstimator(scorers)
+        agents.rubrics_version = settings.rubrics_version
+    critic = None
+    if settings.critic_url:
+        # Real M12: input rail before retrieval, claim check for challenges.
+        critic = httpx.AsyncClient(
+            base_url=settings.critic_url, timeout=3 * settings.orchestrator.policy.timeout_s
+        )
+        agents.critic = HttpCritic(critic)
+        agents.guard = HttpGuard(critic)
+    analyst = None
+    if settings.analyst_url:
+        analyst = httpx.AsyncClient(
+            base_url=settings.analyst_url, timeout=settings.upstream_timeout_seconds
+        )
+        agents.niche_analyst = HttpNicheAnalyst(analyst)
+    generator = None
+    if settings.generator_url:
+        # The debate makes several model calls in a row: allow a few agent timeouts.
+        generator = httpx.AsyncClient(
+            base_url=settings.generator_url, timeout=10 * settings.orchestrator.policy.timeout_s
+        )
+        agents.generator = HttpGenerator(generator)
     orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
     try:
@@ -66,7 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         orchestrator.shutdown()
         await services.aclose()
-        for extra in (scouts, kb):
+        for extra in (scouts, kb, scorers, critic, analyst, generator):
             if extra is not None:
                 await extra.aclose()
 

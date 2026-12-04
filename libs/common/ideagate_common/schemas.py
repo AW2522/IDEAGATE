@@ -366,6 +366,135 @@ class NicheMatch(Strict):
     weight: float = Field(ge=0, le=1)
 
 
+# ------------------------------------------------------- M9/M10 scoring
+
+
+class ScoreRequest(Strict):
+    """POST /score on M9 (and later the fine-tuned M10): rubric dimension, idea, evidence."""
+
+    dimension: Dimension
+    idea_text: str = Field(min_length=2, max_length=4000)
+    profile: StudentProfile
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=50)
+
+
+class ScoreResponse(Strict):
+    score: DimensionScore
+    rubrics_version: str
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    cost_usd: float = Field(ge=0)
+    attempts: int = Field(ge=0, description="Model calls made (1 + retry on invalid output)")
+
+
+class EstimateRequest(Strict):
+    idea_text: str = Field(min_length=2, max_length=4000)
+    profile: StudentProfile
+
+
+class EstimateResponse(Strict):
+    """Build effort for the feasibility gate (M11), in person-hours."""
+
+    hours: float = Field(ge=0)
+    reason: str
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    cost_usd: float = Field(ge=0)
+
+
+# ------------------------------------------------------- M12 critic and guardrails
+
+
+class Claim(Strict):
+    """A statement to check, e.g. a Skeptic objection or a scorer's reason."""
+
+    claim: str = Field(min_length=3, max_length=1000)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=20)
+    dimension: Dimension | None = None
+
+
+class CheckRequest(Strict):
+    """POST /check on M12: claims with evidence ids, and the evidence they may cite."""
+
+    claims: list[Claim] = Field(min_length=1, max_length=20)
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=50)
+
+
+class ClaimResult(Strict):
+    claim: str
+    supported: bool
+    reason: str
+    method: Literal["rule", "model", "fallback"] = Field(
+        description="rule: decided by code; model: judged against the quotes; "
+        "fallback: model unavailable, so not supported"
+    )
+    evidence_ids: list[str] = Field(default_factory=list, description="Ids that back it")
+
+
+class CheckResponse(Strict):
+    results: list[ClaimResult]
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0)
+
+
+class ScreenRequest(Strict):
+    """POST /screen on M12 (input rail): text a user typed, before any agent sees it."""
+
+    text: str = Field(min_length=1, max_length=4000)
+    kind: Literal["idea", "challenge", "profile"] = "idea"
+
+
+class ScreenResponse(Strict):
+    allowed: bool
+    text: str = Field(description="The text to use: personal data redacted")
+    reasons: list[str] = Field(default_factory=list)
+    redactions: int = Field(default=0, ge=0)
+
+
+# ------------------------------------------------------- M8 idea generator
+
+
+class GenerateRequest(Strict):
+    """POST /generate on M8: ideas for this student from the M7 gaps, after a debate."""
+
+    profile: StudentProfile
+    trends: list[str] = Field(default_factory=list, max_length=30, description="Scout titles")
+    count: int = Field(default=3, ge=1, le=5)
+
+
+class GeneratedIdea(Strict):
+    title: str = Field(min_length=3, max_length=200)
+    text: str = Field(min_length=10, max_length=2000)
+    niche_id: str = Field(pattern=NICHE_ID)
+    niche_name: str
+    evidence_ids: list[str] = Field(min_length=1, description="Gap evidence the idea answers")
+    round: int = Field(ge=1, le=3, description="Debate round in which the idea survived")
+    objections_rejected: int = Field(default=0, ge=0)
+    objections_accepted: int = Field(default=0, ge=0, description="Accepted but not fatal")
+
+
+class DebateEvent(Strict):
+    """One step of the debate, for the trace and the UI."""
+
+    round: int = Field(ge=1)
+    agent: Literal["gap_analyst", "ideator", "skeptic", "critic"]
+    idea: str = ""
+    outcome: str
+    detail: str = ""
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class GenerateResponse(Strict):
+    ideas: list[GeneratedIdea]
+    dropped: int = Field(ge=0, description="Ideas defeated with evidence or failing the rules")
+    rounds: int = Field(ge=0)
+    log: list[DebateEvent]
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0)
+
+
 # Models exported as JSON Schema files (see export_schemas.py).
 EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "idea_card": IdeaCard,
@@ -382,4 +511,14 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "niche_detail": NicheDetail,
     "niche_gap": NicheGap,
     "niche_match": NicheMatch,
+    "score_request": ScoreRequest,
+    "score_response": ScoreResponse,
+    "estimate_request": EstimateRequest,
+    "estimate_response": EstimateResponse,
+    "check_request": CheckRequest,
+    "check_response": CheckResponse,
+    "screen_request": ScreenRequest,
+    "screen_response": ScreenResponse,
+    "generate_request": GenerateRequest,
+    "generate_response": GenerateResponse,
 }

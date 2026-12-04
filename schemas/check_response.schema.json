@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "ClaimResult": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "title": "Claim",
+          "type": "string"
+        },
+        "supported": {
+          "title": "Supported",
+          "type": "boolean"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "method": {
+          "description": "rule: decided by code; model: judged against the quotes; fallback: model unavailable, so not supported",
+          "enum": [
+            "rule",
+            "model",
+            "fallback"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "description": "Ids that back it",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claim",
+        "supported",
+        "reason",
+        "method"
+      ],
+      "title": "ClaimResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "results": {
+      "items": {
+        "$ref": "#/$defs/ClaimResult"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "tokens_in": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens In",
+      "type": "integer"
+    },
+    "tokens_out": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Tokens Out",
+      "type": "integer"
+    },
+    "cost_usd": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Cost Usd",
+      "type": "number"
+    }
+  },
+  "required": [
+    "results"
+  ],
+  "title": "CheckResponse",
+  "type": "object"
+}

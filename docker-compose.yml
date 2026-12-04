@@ -78,8 +78,12 @@ services:
       TRACES_URL: http://traces:8000
       SCOUTS_URL: http://scouts:8000
       KB_URL: http://kb:8000
+      SCORERS_URL: http://scorers:8000
+      CRITIC_URL: http://critic:8000
+      ANALYST_URL: http://analyst:8000
+      GENERATOR_URL: http://generator:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces, scouts, kb]
+    depends_on: [profiles, verdict, traces, scouts, kb, scorers, critic, analyst, generator]
 
   # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
   tools:
@@ -117,6 +121,39 @@ services:
       KB_URL: http://kb:8000
     ports: ["8007:8000"]
     depends_on: [profiles, kb]
+
+  # M9: rubric scorers. Calls the hosted model (LLM_* in .env) and M7 for the trend feature.
+  scorers:
+    build: { context: ., dockerfile: services/scorers/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      ANALYST_URL: http://analyst:8000
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8009:8000"]
+    depends_on: [analyst]
+
+  # M12: critic (claim check) and input rail.
+  critic:
+    build: { context: ., dockerfile: services/critic/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8012:8000"]
+
+  # M8: idea generator (Gap Analyst, Ideator, Skeptic debate; the M12 critic checks objections).
+  generator:
+    build: { context: ., dockerfile: services/generator/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      ANALYST_URL: http://analyst:8000
+      KB_URL: http://kb:8000
+      CRITIC_URL: http://critic:8000
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8008:8000"]
+    depends_on: [analyst, kb, critic]
 
 volumes:
   pgdata:
