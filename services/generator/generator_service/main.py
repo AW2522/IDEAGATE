@@ -70,7 +70,7 @@ def get_debate(request: Request) -> Debate:
     return debate
 
 
-@app.post("/generate")
+@app.post("/generate", responses={502: {"description": "A source service failed"}})
 async def generate(
     body: GenerateRequest, debate: Annotated[Debate, Depends(get_debate)], request: Request
 ) -> GenerateResponse:
@@ -92,7 +92,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/ready")
+@app.get("/ready", responses={503: {"description": "Settings are missing"}})
 def ready(request: Request) -> dict[str, str]:
     if not request.app.state.configured:
         raise HTTPException(503, "LLM settings and ANALYST_URL, KB_URL, CRITIC_URL must be set")

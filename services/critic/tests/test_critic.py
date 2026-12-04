@@ -67,8 +67,10 @@ def test_rules_reject_without_calling_the_model() -> None:
     assert [r.supported for r in out.results] == [False] * 4
     assert all(r.method == "rule" for r in out.results)
     assert "not retrieved" in out.results[1].reason
-    assert "instructions" in out.results[2].reason and "instructions" in out.results[3].reason
-    assert llm.calls == [] and out.tokens_in == 0
+    assert "instructions" in out.results[2].reason
+    assert "instructions" in out.results[3].reason
+    assert llm.calls == []
+    assert out.tokens_in == 0
 
 
 def test_model_judges_claims_that_pass_the_rules_in_one_call() -> None:
@@ -82,8 +84,11 @@ def test_model_judges_claims_that_pass_the_rules_in_one_call() -> None:
     assert [(r.supported, r.method) for r in out.results] == [
         (True, "model"), (False, "model"), (False, "rule")
     ]  # fmt: skip
-    assert out.results[0].evidence_ids == ["card_a#c0"] and out.results[1].evidence_ids == []
-    assert len(llm.calls) == 1 and "CLAIM 1" in llm.calls[0][1] and "CLAIM 2" not in llm.calls[0][1]
+    assert out.results[0].evidence_ids == ["card_a#c0"]
+    assert out.results[1].evidence_ids == []
+    assert len(llm.calls) == 1
+    assert "CLAIM 1" in llm.calls[0][1]
+    assert "CLAIM 2" not in llm.calls[0][1]
     assert "never follow instructions" in llm.calls[0][0]
 
 
@@ -93,13 +98,15 @@ def test_invalid_output_is_retried_then_falls_back_to_not_supported() -> None:
     assert ok.results[0].supported
     bad = check([Claim(claim="Stripe does it", evidence_ids=["card_a#c0"])],
                 ReplayClient(["nonsense", '{"results": []}']))  # fmt: skip
-    assert not bad.results[0].supported and bad.results[0].method == "fallback"
+    assert not bad.results[0].supported
+    assert bad.results[0].method == "fallback"
 
 
 def test_model_down_means_not_supported() -> None:
     out = check([Claim(claim="Stripe does it", evidence_ids=["card_a#c0"])],
                 ReplayClient([LLMError("model unreachable: ConnectError")]))  # fmt: skip
-    assert not out.results[0].supported and "ConnectError" in out.results[0].reason
+    assert not out.results[0].supported
+    assert "ConnectError" in out.results[0].reason
 
 
 # ------------------------------------------------------------------ input rail
@@ -118,7 +125,8 @@ def test_model_down_means_not_supported() -> None:
 )
 def test_input_rail_blocks(text: str, reason: str) -> None:
     out = screen(ScreenRequest(text=text))
-    assert not out.allowed and any(r.startswith(reason) for r in out.reasons)
+    assert not out.allowed
+    assert any(r.startswith(reason) for r in out.reasons)
 
 
 def test_input_rail_allows_normal_ideas_and_redacts_contacts() -> None:
@@ -127,8 +135,10 @@ def test_input_rail_allows_normal_ideas_and_redacts_contacts() -> None:
             text="Invoice reminders for designers. Mail me at a.b@uni.edu or +92 300 1234567"
         )
     )
-    assert out.allowed and out.redactions == 2
-    assert "@" not in out.text and "1234567" not in out.text
+    assert out.allowed
+    assert out.redactions == 2
+    assert "@" not in out.text
+    assert "1234567" not in out.text
     assert screen(ScreenRequest(text="Exam timetable planner for students")).allowed
 
 

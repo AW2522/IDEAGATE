@@ -15,12 +15,11 @@ Ideas still standing after their round survive; the Validate workflow then score
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field, ValidationError
 
-from ideagate_common.llm import LLMClient, LLMError
+from ideagate_common.llm import LLMClient, LLMError, strip_fence
 from ideagate_common.schemas import (
     Claim,
     DebateEvent,
@@ -37,7 +36,6 @@ MAX_ROUNDS = 3
 GAPS_TO_READ = 10
 EVIDENCE_PER_GAP = 5
 SIMILAR_PRODUCTS = 5
-FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 IDEATOR = """You are the Ideator. Propose one project idea for each GAP below for this student.
 Rules:
@@ -81,6 +79,25 @@ class _Objections(BaseModel):
 
 
 @dataclass
+class _Tally:
+    """How the critic ruled on one idea's objections."""
+
+    fatal: int = 0
+    accepted: int = 0
+    rejected: int = 0
+    reason: str = ""
+
+    def add(self, supported: bool, fatal: bool, claim: str) -> None:
+        if not supported:
+            self.rejected += 1
+        elif fatal:
+            self.fatal += 1
+            self.reason = self.reason or claim
+        else:
+            self.accepted += 1
+
+
+@dataclass
 class _Tokens:
     tokens_in: int = 0
     tokens_out: int = 0
@@ -118,7 +135,7 @@ class Debate:
             used.tokens_in += done.tokens_in
             used.tokens_out += done.tokens_out
             try:
-                return schema.model_validate(json.loads(FENCE.sub("", done.text.strip())))
+                return schema.model_validate(json.loads(strip_fence(done.text)))
             except (ValueError, ValidationError):
                 user += "\n\nReply with the JSON object only, in the required schema."
         return None
@@ -230,41 +247,41 @@ class Debate:
         self, draft: _Draft, gap: Gap, round_no: int, used: _Tokens, log: list[DebateEvent]
     ) -> tuple[GeneratedIdea | None, str]:
         """The Skeptic objects, the Critic checks; returns the surviving idea or why it fell."""
-        similar = await self.sources.similar(f"{draft.title}. {draft.text}", SIMILAR_PRODUCTS)
-        accepted_fatal = accepted = rejected = 0
-        reason = ""
-        if similar:
-            user = f"IDEA: {draft.title}. {draft.text}\nEXISTING PRODUCTS:\n{_quotes(similar)}"
-            answer = await self._ask(_Objections, SKEPTIC, user, used, 600)
-            objections = answer.objections if answer else []
-            if objections:
-                checked = await self.sources.check(
-                    [Claim(claim=o.claim, evidence_ids=o.evidence_ids) for o in objections],
-                    similar + gap.evidence,
-                )
-                used.tokens_in += checked.tokens_in
-                used.tokens_out += checked.tokens_out
-                for o, result in zip(objections, checked.results, strict=True):
-                    log.append(
-                        DebateEvent(
-                            round=round_no, agent="critic", idea=draft.title,
-                            outcome=("accepted" if result.supported else "rejected")
-                            + (" fatal objection" if o.fatal else " objection"),
-                            detail=f"{o.claim} | {result.reason}"[:500],
-                            evidence_ids=o.evidence_ids,
-                        )
-                    )  # fmt: skip
-                    if not result.supported:
-                        rejected += 1
-                    elif o.fatal:
-                        accepted_fatal += 1
-                        reason = reason or o.claim
-                    else:
-                        accepted += 1
-        if accepted_fatal:
-            return None, reason
+        tally = await self._objections(draft, gap, round_no, used, log)
+        if tally.fatal:
+            return None, tally.reason
         return GeneratedIdea(
             title=draft.title, text=draft.text, niche_id=gap.niche_id, niche_name=gap.niche_name,
             evidence_ids=draft.evidence_ids, round=round_no,
-            objections_rejected=rejected, objections_accepted=accepted,
+            objections_rejected=tally.rejected, objections_accepted=tally.accepted,
         ), ""  # fmt: skip
+
+    async def _objections(
+        self, draft: _Draft, gap: Gap, round_no: int, used: _Tokens, log: list[DebateEvent]
+    ) -> _Tally:
+        """Ask the Skeptic for objections against similar products and let M12 check each."""
+        tally = _Tally()
+        similar = await self.sources.similar(f"{draft.title}. {draft.text}", SIMILAR_PRODUCTS)
+        if not similar:
+            return tally
+        user = f"IDEA: {draft.title}. {draft.text}\nEXISTING PRODUCTS:\n{_quotes(similar)}"
+        answer = await self._ask(_Objections, SKEPTIC, user, used, 600)
+        objections = answer.objections if answer else []
+        if not objections:
+            return tally
+        checked = await self.sources.check(
+            [Claim(claim=o.claim, evidence_ids=o.evidence_ids) for o in objections],
+            similar + gap.evidence,
+        )
+        used.tokens_in += checked.tokens_in
+        used.tokens_out += checked.tokens_out
+        for o, result in zip(objections, checked.results, strict=True):
+            verdict = "accepted" if result.supported else "rejected"
+            kind = " fatal objection" if o.fatal else " objection"
+            log.append(
+                DebateEvent(round=round_no, agent="critic", idea=draft.title,
+                            outcome=verdict + kind, detail=f"{o.claim} | {result.reason}"[:500],
+                            evidence_ids=o.evidence_ids)
+            )  # fmt: skip
+            tally.add(result.supported, o.fatal, o.claim)
+        return tally

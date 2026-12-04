@@ -58,8 +58,9 @@ config_map() {  # config_map <name> <file in config/>
   apply -f "$OVERLAY/$1.configmap.yaml" >/dev/null
 }
 config_map_dir() {  # config_map_dir <name> <folder>: every file of a folder (rubrics/)
-  k -n "$NS" create configmap "$1" --from-file="$2/" --dry-run=client -o yaml > "$OVERLAY/$1.configmap.yaml"
-  apply -f "$OVERLAY/$1.configmap.yaml" >/dev/null
+  local name="$1" folder="$2"
+  k -n "$NS" create configmap "$name" --from-file="$folder/" --dry-run=client -o yaml > "$OVERLAY/$name.configmap.yaml"
+  apply -f "$OVERLAY/$name.configmap.yaml" >/dev/null
 }
 config_map verdict-rules verdict.yaml
 config_map tools-config tools.yaml

@@ -85,7 +85,8 @@ def test_retriever_returns_kb_hits_as_evidence() -> None:
     out = asyncio.run(HttpRetriever(client).run(_validate_context("  An app\n for flashcards  ")))
     assert sent == [{"query": "An app for flashcards", "limit": 10}]
     assert [e.evidence_id for e in out.value] == ["card_abc#c2"]
-    assert out.pages == 1 and out.model is None
+    assert out.pages == 1
+    assert out.model is None
 
 
 def test_retriever_errors_raise_so_the_runner_retries() -> None:
@@ -108,7 +109,8 @@ def test_http_scorer_and_estimator_call_m9() -> None:
         if request.url.path == "/estimate":
             return httpx.Response(200, json={"hours": 150, "reason": "r", "tokens_in": 9,
                                              "tokens_out": 3, "cost_usd": 0.0001})  # fmt: skip
-        assert request.url.path == "/score" and body["dimension"] == "risk"
+        assert request.url.path == "/score"
+        assert body["dimension"] == "risk"
         assert body["evidence"][0]["evidence_id"] == "card_a#c0"
         score = {"dimension": "risk", "score": 4.2, "confidence": 0.8, "model": "m",
                  "evidence_ids": ["card_a#c0"], "rubric_version": "risk@v1"}  # fmt: skip
@@ -121,9 +123,12 @@ def test_http_scorer_and_estimator_call_m9() -> None:
                             url="https://a.example", retrieved_at=datetime.now(UTC))  # fmt: skip
     ctx = ValidateContext(profile=_context().profile, idea_text="An idea", evidence=[evidence])
     out = asyncio.run(HttpScorer(Dimension.RISK, client).run(ctx))
-    assert out.value.score == 4.2 and out.tokens_in == 700 and out.cost_usd == 0.0002
+    assert out.value.score == 4.2
+    assert out.tokens_in == 700
+    assert out.cost_usd == 0.0002
     hours = asyncio.run(HttpEstimator(client).run(ctx))
-    assert hours.value == 150 and hours.tokens_out == 3
+    assert hours.value == 150
+    assert hours.tokens_out == 3
 
 
 def test_http_scorer_error_raises_for_the_runner() -> None:
@@ -134,8 +139,9 @@ def test_http_scorer_error_raises_for_the_runner() -> None:
         base_url="http://m9", transport=httpx.MockTransport(lambda r: httpx.Response(503))
     )
     ctx = ValidateContext(profile=_context().profile, idea_text="An idea")
+    scorer = HttpScorer(Dimension.RISK, client)
     with pytest.raises(httpx.HTTPStatusError):
-        asyncio.run(HttpScorer(Dimension.RISK, client).run(ctx))
+        asyncio.run(scorer.run(ctx))
 
 
 def test_http_critic_accepts_only_supported_challenges_and_guard_screens() -> None:
@@ -153,11 +159,13 @@ def test_http_critic_accepts_only_supported_challenges_and_guard_screens() -> No
     client = httpx.AsyncClient(base_url="http://m12", transport=httpx.MockTransport(m12))
     profile = _context().profile
     none = asyncio.run(HttpCritic(client).run(ValidateContext(profile=profile, idea_text="x")))
-    assert none.value == [] and none.tokens_in == 0  # no challenge: no call
+    assert none.value == []
+    assert none.tokens_in == 0  # no challenge: no call
     good = Objection(dimension=Dimension.RISK, claim="A risk", evidence_ids=["card_a#c0"])
     bad = Objection(dimension=Dimension.RISK, claim="A risk", evidence_ids=["card_b#c0"])
     for objection, accepted in ((good, [good]), (bad, [])):
         ctx = ValidateContext(profile=profile, idea_text="x", challenge=objection)
         assert asyncio.run(HttpCritic(client).run(ctx)).value == accepted
     rail = asyncio.run(HttpGuard(client).run(ValidateContext(profile=profile, idea_text="abc")))
-    assert rail.value.allowed and rail.value.text == "ABC"
+    assert rail.value.allowed
+    assert rail.value.text == "ABC"
