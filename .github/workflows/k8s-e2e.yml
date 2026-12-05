@@ -1,0 +1,87 @@
+# Deploy the whole system to a throw-away Kubernetes cluster (kind) on the GitHub runner and
+# run the end-to-end smoke tests against it: every module in its own container, Postgres,
+# Redis, ConfigMaps, Secrets, probes, HPA and the NetworkPolicy, as on the laptop cluster.
+# Why here: a hosted runner has 4 CPUs and 16 GB of RAM; the laptop has 4 GB for WSL.
+# The Project Guide allows kind, minikube or k3d. Decision: docs/decisions/0014.
+name: k8s e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k8s-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k8s-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      KUBE_CONTEXT: kind-ideagate
+      TAG: ${{ github.sha }}
+      PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create the kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ideagate
+          config: k8s/ci/kind.yaml
+
+      - name: Build every module image and load it into the cluster
+        run: |
+          for s in verdict profiles traces tools scouts kb analyst scorers critic generator orchestrator gateway ui; do
+            echo "::group::$s"
+            docker build -q -f "services/$s/Dockerfile" -t "ideagate-$s:$TAG" .
+            kind load docker-image --name ideagate "ideagate-$s:$TAG"
+            echo "::endgroup::"
+          done
+          docker build -q -f eval/Dockerfile -t "ideagate-eval:$TAG" .
+          kind load docker-image --name ideagate "ideagate-eval:$TAG"
+
+      - name: Create the secrets (random passwords; model key from repository secrets)
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          umask 077
+          {
+            echo "POSTGRES_USER=ideagate"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            # Without the repository secret the services still start and the model calls
+            # fail cleanly (scorers abstain, the estimator uses its rule of thumb), so the
+            # cluster and its wiring are still tested end to end.
+            echo "LLM_API_KEY=${LLM_API_KEY:-ci-no-key}"
+            echo "GITHUB_TOKEN="
+          } > ci.env
+          bash scripts/k8s_secrets.sh ci.env
+          rm ci.env
+
+      - name: Deploy (manifests pinned to this commit's images)
+        run: SKIP_BUILD=1 bash scripts/k8s_deploy.sh
+
+      - name: End-to-end smoke tests through the UI, verdict engine and NetworkPolicy
+        env:
+          SMOKE_SKIP_DISCOVER: "1"
+        run: bash scripts/k8s_smoke.sh
+
+      - name: Evaluation Job (the nightly Jenkins stage) runs in the cluster
+        run: bash scripts/k8s_eval.sh
+
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl --context "$KUBE_CONTEXT" -n idea-validator get pods -o wide || true
+          kubectl --context "$KUBE_CONTEXT" -n idea-validator get events --sort-by=.lastTimestamp | tail -40 || true
+          for d in $(kubectl --context "$KUBE_CONTEXT" -n idea-validator get deploy -o name); do
+            echo "::group::$d"
+            kubectl --context "$KUBE_CONTEXT" -n idea-validator logs "$d" --tail=60 --all-containers || true
+            echo "::endgroup::"
+          done

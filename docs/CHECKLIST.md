@@ -145,7 +145,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
 - [ ] Prompt and rubric registry; every verdict records versions
 - [ ] Replay command re-runs a stored run with recorded tool results
-- [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins
+- [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
 - [ ] Drift report after each ingestion (freshness, coverage, verdict distribution)
 - [ ] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections
 - [ ] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page
@@ -165,15 +165,15 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ### Jenkins (after merge and nightly)
 - [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
 - [x] Deploy to the test cluster, smoke test; a failure stops the pipeline *(`scripts/k8s_smoke.sh`)*
-- [ ] Nightly full evaluation compared with the stored baseline
+- [ ] Nightly full evaluation compared with the stored baseline *(stage `Nightly evaluation` on timer `H 2 * * *`, Jenkinsfile validated by the Jenkins linter; first nightly run pending)*
 - [x] SCM polling (webhooks cannot reach a laptop) *(every 5 min; run #3 was started by an SCM change)*
 
 ### Docker
 - [ ] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned
 
 ### Kubernetes
-- [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load)*
+- [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all except M10 deployed and smoke-tested on every PR in the CI kind cluster, `.github/workflows/k8s-e2e.yml`, ADR 0014; M10 waits for the trained model)*
+- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load; the evaluation Job runs in the CI kind cluster)*
 - [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
