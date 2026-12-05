@@ -210,7 +210,8 @@ class Orchestrator:
     async def start_discover(self, user_id: str, limits: BudgetLimits | None = None) -> Run:
         profile, _ = await self.services.get_profile(user_id)
         run = await self._new_run(user_id, Workflow.DISCOVER, limits)
-        self._launch(run, self._discover_steps(run, DiscoverContext(profile=profile)))
+        ctx = DiscoverContext(profile=profile, run_id=run.id)
+        self._launch(run, self._discover_steps(run, ctx))
         return run
 
     async def start_whatif(

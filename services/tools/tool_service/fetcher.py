@@ -8,6 +8,10 @@ Order of checks for one URL:
   5. the request itself: redirects followed by hand so every hop is re-checked,
      the body is read up to the host's size limit, and 429/5xx/network errors are
      retried with exponential back-off (honouring Retry-After)
+  6. the run budget: a caller that names its run (X-Run-Id, kept in `current_run`) may
+     make at most `run_budget.max_requests` network requests and read `max_bytes` bytes
+     per run; cache answers are free. Without a run id only the per-host limits apply
+     (the scheduled scouts, which have their own item limits).
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ import logging
 import time
 import urllib.robotparser
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.parse import urljoin, urlsplit
@@ -36,11 +41,16 @@ FETCHES = Counter(
     "ideagate_tool_fetches_total", "Outgoing requests by host and outcome", ["host", "outcome"]
 )
 
+BUDGET_STOPS = Counter("ideagate_tool_budget_stops_total", "Requests refused by a run budget")
+
 MAX_REDIRECTS = 3
 ROBOTS_TTL_SECONDS = 86400
 MAX_RETRY_AFTER_SECONDS = 30.0
 
 Sleep = Callable[[float], Awaitable[None]]
+
+# The run the current request belongs to (set by the HTTP layer from X-Run-Id).
+current_run: ContextVar[str | None] = ContextVar("current_run", default=None)
 
 
 class FetchError(Exception):
@@ -63,6 +73,13 @@ class RobotsDisallowed(FetchError):
 
 
 class RateLimited(FetchError):
+    status = 429
+
+
+class BudgetExceeded(FetchError):
+    """The run used its M5 budget. Retry-After is the budget's lifetime, so callers
+    that retry only after short waits (the scouts) give up at once."""
+
     status = 429
 
 
@@ -229,6 +246,49 @@ class Fetcher:
                 raise RateLimited(f"rate limit for {host} reached", retry_after=int(wait) + 1)
             await self._sleep(wait)
 
+    # ------------------------------------------------------------ run budget
+
+    def _budget_key(self, run: str, what: str) -> str:
+        return f"m5:budget:{run}:{what}"
+
+    async def usage(self, run: str) -> dict[str, int]:
+        requests, size = await self.redis.mget(
+            self._budget_key(run, "requests"), self._budget_key(run, "bytes")
+        )
+        budget = self.config.run_budget
+        return {
+            "requests": int(requests or 0),
+            "bytes": int(size or 0),
+            "max_requests": budget.max_requests,
+            "max_bytes": budget.max_bytes,
+        }
+
+    async def _charge_request(self) -> None:
+        run = current_run.get()
+        if run is None:
+            return
+        budget = self.config.run_budget
+        used_bytes = int(await self.redis.get(self._budget_key(run, "bytes")) or 0)
+        key = self._budget_key(run, "requests")
+        count = await self.redis.incr(key)
+        if count == 1:
+            await self.redis.expire(key, budget.ttl_seconds)
+        if count > budget.max_requests or used_bytes >= budget.max_bytes:
+            BUDGET_STOPS.inc()
+            raise BudgetExceeded(
+                f"run budget used: {count - 1} of {budget.max_requests} requests, "
+                f"{used_bytes} of {budget.max_bytes} bytes",
+                retry_after=budget.ttl_seconds,
+            )
+
+    async def _charge_bytes(self, size: int) -> None:
+        run = current_run.get()
+        if run is None:
+            return
+        key = self._budget_key(run, "bytes")
+        await self.redis.incrby(key, size)
+        await self.redis.expire(key, self.config.run_budget.ttl_seconds)
+
     # --------------------------------------------------------------- request
 
     async def _request(
@@ -261,6 +321,7 @@ class Fetcher:
     ) -> FetchResult:
         current, current_host, current_rules = url, host, rules
         for _ in range(MAX_REDIRECTS + 1):
+            await self._charge_request()
             await self._take_slot(current_host, current_rules.rate())
             async with self.client.stream(
                 "GET",
@@ -277,6 +338,7 @@ class Fetcher:
                     current = nxt
                     continue
                 body = await _read_capped(resp, current_rules.max_bytes)
+                await self._charge_bytes(len(body))
                 return FetchResult(
                     url=url,
                     final_url=current,

@@ -108,6 +108,7 @@ class DiscoverContext:
     profile: StudentProfile
     trends: list[Trend] = field(default_factory=list)
     niches: list[str] = field(default_factory=list)
+    run_id: str = ""  # sent to M4 -> M5 as X-Run-Id: the tool layer's run budget
 
 
 def _seed(*parts: str) -> int:
@@ -412,7 +413,9 @@ class HttpScout(Agent[DiscoverContext, list[Trend]]):
         topics = ctx.profile.interests or ctx.profile.skills
         query = topics[0] if topics else ""
         response = await self.client.post(
-            f"/scout/{self.source}", json={"query": query, "limit": self.LIMIT, "days": 365}
+            f"/scout/{self.source}",
+            json={"query": query, "limit": self.LIMIT, "days": 365},
+            headers={"X-Run-Id": ctx.run_id} if ctx.run_id else None,
         )
         response.raise_for_status()
         items = response.json()["items"]

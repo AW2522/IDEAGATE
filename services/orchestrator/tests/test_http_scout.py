@@ -169,3 +169,18 @@ def test_http_critic_accepts_only_supported_challenges_and_guard_screens() -> No
     rail = asyncio.run(HttpGuard(client).run(ValidateContext(profile=profile, idea_text="abc")))
     assert rail.value.allowed
     assert rail.value.text == "ABC"
+
+
+def test_the_run_id_is_sent_for_the_tool_layer_budget() -> None:
+    seen: list[str | None] = []
+
+    def scouts(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("x-run-id"))
+        return httpx.Response(200, json={"report": {}, "items": []})
+
+    client = httpx.AsyncClient(base_url="http://scouts", transport=httpx.MockTransport(scouts))
+    ctx = _context()
+    ctx.run_id = "run_0123456789ab"
+    asyncio.run(HttpScout("hn", client).run(ctx))
+    asyncio.run(HttpScout("hn", client).run(_context()))
+    assert seen == ["run_0123456789ab", None]

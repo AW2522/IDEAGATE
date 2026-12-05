@@ -142,7 +142,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ## Phase 5: AgenticOps and tuning
 
-- [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
+- [x] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator: tokens, pages, steps and cost with an approval stop; tool layer: M3 sends the run id to M4, which passes it to M5 as `X-Run-Id`; M5 holds each run to `run_budget` in `config/tools.yaml` (60 network requests, 40 MB; cache answers free) and answers 429 with a one-hour Retry-After, `GET /budget/{run}` shows the use; tests in M5, M4 and M3)*
 - [x] Prompt and rubric registry; every verdict records versions *(`rubrics/` with set version `r1`, mounted as a ConfigMap; every verdict stores engine, rubrics and weights versions, which are also in the cache key)*
 - [x] Replay command re-runs a stored run with recorded tool results *(`python -m orchestrator_service.replay <run>`: the recorded M11 request goes to M11 again; tests on the real M11)*
 - [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
