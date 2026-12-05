@@ -111,11 +111,23 @@ def build_prompt(
     return system, user
 
 
+class ModelOutputError(Exception):
+    """Strict mode (M10): the model failed or answered invalid JSON twice. M10 answers 502,
+    so M9 scores with the hosted model instead (Project Guide 6.2)."""
+
+
 class Scorer:
-    def __init__(self, llm: LLMClient, rubrics: RubricSet, prices: Prices | None = None) -> None:
+    def __init__(
+        self,
+        llm: LLMClient,
+        rubrics: RubricSet,
+        prices: Prices | None = None,
+        strict: bool = False,
+    ) -> None:
         self.llm = llm
         self.rubrics = rubrics
         self.prices = prices or Prices()
+        self.strict = strict
 
     async def score(self, req: ScoreRequest, niche: NicheSignal | None = None) -> ScoreResponse:
         rubric = self.rubrics.rubrics[req.dimension]
@@ -144,6 +156,8 @@ class Scorer:
             try:
                 done: Completion = await self.llm.complete(system, user, MAX_TOKENS)
             except LLMError as exc:
+                if self.strict:
+                    raise ModelOutputError(f"model failed: {exc}") from exc
                 return abstain(f"model failed: {exc}")
             tokens_in += done.tokens_in
             tokens_out += done.tokens_out
@@ -157,6 +171,8 @@ class Scorer:
                     "Reply with the JSON object only."
                 )
         if answer is None:
+            if self.strict:
+                raise ModelOutputError(f"invalid model output twice ({problem})")
             return abstain(f"invalid model output twice ({problem})")
         cited = sorted({i for i in answer.evidence_ids if i in known})
         if answer.abstain or not cited:

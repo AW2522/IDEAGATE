@@ -119,7 +119,7 @@ config = SFTConfig(
     eval_strategy="epoch", save_strategy="epoch", save_total_limit=2,
     load_best_model_at_end=True, metric_for_best_model="eval_loss", greater_is_better=False,
     logging_steps=5, optim="adamw_8bit", report_to="none", output_dir="out")
-common = dict(model=model, train_dataset=data["train"], eval_dataset=data["val"], args=config)
+common = {"model": model, "train_dataset": data["train"], "eval_dataset": data["val"], "args": config}
 try:  # newer TRL calls the tokenizer `processing_class`
     trainer = SFTTrainer(processing_class=tokenizer, **common)
 except TypeError:

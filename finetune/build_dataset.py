@@ -29,6 +29,7 @@ import json
 import os
 import random
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +54,7 @@ from scorer_service.scoring import MAX_EVIDENCE, MAX_TOKENS, ModelScore, build_p
 OUT = ROOT / "finetune" / "data" / "examples.jsonl"
 SEED = 13
 TEST_SHARE = 0.2
+KB_URL = "http://localhost:8006"  # M6 from docker compose (fixed: never taken from input)
 
 # Four typical students: the same idea should score differently for each of them.
 PROFILES = [
@@ -210,10 +212,64 @@ def split_of(card_id: str, test_ids: set[str]) -> str:
     return "test" if card_id in test_ids else "train"
 
 
+@dataclass
+class Run:
+    """What one build run shares across ideas: clients, rubrics, rows already written."""
+
+    teachers: Teachers
+    kb: httpx.AsyncClient
+    rubrics: Any
+    done: set[str]
+    test_ids: set[str]
+    written: int = 0
+    failed: int = 0
+
+
+async def label_idea(run: Run, idea: dict[str, Any], profile: StudentProfile, out: Any) -> None:
+    """Six rows for one idea (one per dimension), skipping rows written by an earlier run."""
+    evidence = await evidence_for(run.kb, idea)
+    known = {e.evidence_id for e in evidence}
+    for dim in Dimension:
+        row_id = f"{idea['card_id']}:{dim.value}"
+        if row_id in run.done:
+            continue
+        req = ScoreRequest(
+            dimension=dim, idea_text=idea["text"], profile=profile, evidence=evidence
+        )
+        features = compute(dim, req.idea_text, profile, evidence, NicheSignal())
+        rubric = run.rubrics.rubrics[dim]
+        system, user = build_prompt(rubric.prompt_text(), req, features)
+        try:
+            label, teacher = await draft_label(run.teachers, system, user, known)
+        except LLMError as exc:
+            run.failed += 1
+            print(f"skip {row_id}: {exc}", flush=True)
+            if not run.teachers.models:
+                return
+            continue
+        row = {
+            "id": row_id,
+            "idea_card": idea["card_id"],
+            "source": idea["source"],
+            "dimension": dim.value,
+            "rubric": rubric.tag,
+            "split": idea.get("split") or split_of(idea["card_id"], run.test_ids),
+            "teacher": teacher,
+            "label": label,
+            "review": {"status": "draft"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        out.write(json.dumps(row, ensure_ascii=False) + "\n")
+        out.flush()
+        run.written += 1
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ideas", type=int, default=60, help="total ideas (6 rows each)")
-    parser.add_argument("--kb", default="http://localhost:8006")
     parser.add_argument("--extra", type=int, default=0, help="extra product ideas (top-up)")
     parser.add_argument("--extra-split", default="test", choices=["train", "test"])
     parser.add_argument(
@@ -224,11 +280,9 @@ async def main() -> int:
     args = parser.parse_args()
 
     env = read_env(ROOT / ".env")
-    rubrics = load_rubrics(ROOT / "rubrics")
     ideas = pick_ideas(host_database_url(env), args.ideas // 3, args.extra, args.extra_split)
     order = sorted(i["card_id"] for i in ideas if "split" not in i)  # top-ups keep their split
     random.Random(SEED).shuffle(order)
-    test_ids = set(order[: round(len(order) * TEST_SHARE)])
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     done = set()
@@ -240,59 +294,29 @@ async def main() -> int:
         headers={"Authorization": f"Bearer {env['LLM_API_KEY']}"},
         timeout=90,
     )
-    teachers = Teachers(http, args.teachers.split(","))
-    kb = httpx.AsyncClient(base_url=args.kb, timeout=60)
-    written = failed = 0
+    run = Run(
+        teachers=Teachers(http, args.teachers.split(",")),
+        kb=httpx.AsyncClient(base_url=KB_URL, timeout=60),
+        rubrics=load_rubrics(ROOT / "rubrics"),
+        done=done,
+        test_ids=set(order[: round(len(order) * TEST_SHARE)]),
+    )
     with OUT.open("a", encoding="utf-8", newline="\n") as out:
         for n, idea in enumerate(ideas):
-            if not teachers.models:
+            if not run.teachers.models:
                 print("every teacher's daily quota is used up: run again later to resume")
                 break
             profile = StudentProfile.model_validate(
                 {**PROFILES[n % len(PROFILES)], "user_id": "dataset"}
             )
-            evidence = await evidence_for(kb, idea)
-            known = {e.evidence_id for e in evidence}
-            for dim in Dimension:
-                row_id = f"{idea['card_id']}:{dim.value}"
-                if row_id in done:
-                    continue
-                req = ScoreRequest(
-                    dimension=dim, idea_text=idea["text"], profile=profile, evidence=evidence
-                )
-                features = compute(dim, req.idea_text, profile, evidence, NicheSignal())
-                rubric = rubrics.rubrics[dim]
-                system, user = build_prompt(rubric.prompt_text(), req, features)
-                try:
-                    label, teacher = await draft_label(teachers, system, user, known)
-                except LLMError as exc:
-                    failed += 1
-                    print(f"skip {row_id}: {exc}", flush=True)
-                    if not teachers.models:
-                        break
-                    continue
-                row = {
-                    "id": row_id,
-                    "idea_card": idea["card_id"],
-                    "source": idea["source"],
-                    "dimension": dim.value,
-                    "rubric": rubric.tag,
-                    "split": idea.get("split") or split_of(idea["card_id"], test_ids),
-                    "teacher": teacher,
-                    "label": label,
-                    "review": {"status": "draft"},
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                }
-                out.write(json.dumps(row, ensure_ascii=False) + "\n")
-                out.flush()
-                written += 1
-            print(f"idea {n + 1}/{len(ideas)} done ({written} rows, {failed} skipped)", flush=True)
+            await label_idea(run, idea, profile, out)
+            print(
+                f"idea {n + 1}/{len(ideas)} done ({run.written} rows, {run.failed} skipped)",
+                flush=True,
+            )
     await http.aclose()
-    await kb.aclose()
-    print(f"wrote {written} rows to {OUT.relative_to(ROOT)}; {failed} skipped")
+    await run.kb.aclose()
+    print(f"wrote {run.written} rows to {OUT.relative_to(ROOT)}; {run.failed} skipped")
     return 0
 
 

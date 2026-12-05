@@ -7,10 +7,18 @@ GET  /rubrics    the rubric set version and each rubric's tag
 
 Settings (environment): LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, LLM_REASONING_EFFORT,
 LLM_PRICE_IN_PER_M, LLM_PRICE_OUT_PER_M, LLM_TIMEOUT_SECONDS, RUBRICS_DIR, ANALYST_URL.
+
+Two roles, one image:
+- M9 (default). With MODEL_URL set, each score is asked of M10's POST /score first; when M10
+  answers an error (invalid output twice, outage, timeout) the hosted model scores instead and
+  the fallback is counted and logged (Project Guide 6.2).
+- M10 API (SCORER_MODE=model). Runs beside llama.cpp in the M10 pod: LLM_BASE_URL is the local
+  model, invalid output twice answers 502 instead of abstaining, /ready waits for the model.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -18,9 +26,9 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
-from ideagate_common.llm import FallbackClient, LLMClient, OpenAICompatClient
+from ideagate_common.llm import OpenAICompatClient
 from ideagate_common.schemas import (
     Dimension,
     EstimateRequest,
@@ -31,13 +39,14 @@ from ideagate_common.schemas import (
 
 from .features import NicheSignal
 from .rubrics import load_rubrics
-from .scoring import Prices, Scorer
+from .scoring import ModelOutputError, Prices, Scorer
 
+log = logging.getLogger("scorers")
 SCORES = Counter("scorer_scores_total", "Scores produced", ["dimension", "outcome"])
 TOKENS = Counter("scorer_tokens_total", "Model tokens used", ["direction"])
 COST = Counter("scorer_cost_usd_total", "Model cost in US dollars")
 LATENCY = Histogram("scorer_latency_seconds", "Time per score", ["dimension"])
-FALLBACKS = Gauge("scorer_model_fallbacks_total", "Scores the hosted model gave because M10 failed")
+FALLBACKS = Counter("scorer_model_fallbacks", "Scores the hosted model gave because M10 failed")
 
 NICHE_DIMENSIONS = {Dimension.DEMAND_PAIN, Dimension.COMPETITION}
 
@@ -54,36 +63,29 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     analyst_url = env("ANALYST_URL", "").rstrip("/")
     analyst = httpx.AsyncClient(base_url=analyst_url, timeout=10) if analyst_url else None
-    hosted = OpenAICompatClient(
+    model_role = env("SCORER_MODE", "") == "model"
+    llm = OpenAICompatClient(
         llm_http,
         model,
-        env("LLM_REASONING_EFFORT", "low"),
-        int(env("LLM_MAX_CONCURRENT", "3")),
+        "" if model_role else env("LLM_REASONING_EFFORT", "low"),
+        1 if model_role else int(env("LLM_MAX_CONCURRENT", "3")),
     )
-    # M10: the fine-tuned model, when deployed, scores first; the hosted model is the
-    # fallback for invalid output or an outage (Project Guide 6.2).
-    model_url = env("MODEL_URL", "").rstrip("/")
-    model_http = (
-        httpx.AsyncClient(base_url=model_url, timeout=float(env("MODEL_TIMEOUT_SECONDS", "60")))
-        if model_url
-        else None
-    )
-    llm: LLMClient = hosted
-    if model_http is not None:
-        tuned = OpenAICompatClient(model_http, env("MODEL_NAME", "scorer-lora@v1"), "", 1)
-        fallback = FallbackClient(tuned, hosted)
-        FALLBACKS.set_function(lambda: fallback.fallbacks)
-        llm = fallback
     prices = Prices(float(env("LLM_PRICE_IN_PER_M", "0")), float(env("LLM_PRICE_OUT_PER_M", "0")))
-    app.state.scorer = Scorer(llm, rubrics, prices)
+    app.state.scorer = Scorer(llm, rubrics, prices, strict=model_role)
     app.state.analyst = analyst
-    app.state.configured = bool(key and base and model)
+    # M10 needs no key (a local model); M9 needs all three hosted-model settings.
+    app.state.configured = bool(base and model and (key or model_role))
+    # M10's llama.cpp answers GET /health with 200 once the weights are loaded.
+    app.state.model_health = base.rstrip("/").removesuffix("/v1") + "/health" if model_role else ""
+    model_url = env("MODEL_URL", "").rstrip("/")
+    timeout = float(env("MODEL_TIMEOUT_SECONDS", "60"))
+    app.state.m10 = httpx.AsyncClient(base_url=model_url, timeout=timeout) if model_url else None
     try:
         yield
     finally:
         await llm_http.aclose()
-        if model_http is not None:
-            await model_http.aclose()
+        if app.state.m10 is not None:
+            await app.state.m10.aclose()
         if analyst is not None:
             await analyst.aclose()
 
@@ -121,13 +123,31 @@ async def niche_signal(request: Request, idea: str) -> NicheSignal:
     )
 
 
-@app.post("/score")
+async def score_with_m10(m10: httpx.AsyncClient, body: ScoreRequest) -> ScoreResponse | None:
+    """M10's answer, or None when it failed (then the hosted model scores)."""
+    try:
+        response = await m10.post("/score", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        return ScoreResponse.model_validate(response.json())
+    except (httpx.HTTPError, ValueError) as exc:
+        FALLBACKS.inc()
+        log.warning("M10 failed (%s): the hosted model scores instead", type(exc).__name__)
+        return None
+
+
+@app.post("/score", responses={502: {"description": "M10 role: invalid model output twice"}})
 async def score(body: ScoreRequest, scorer: ScorerDep, request: Request) -> ScoreResponse:
     niche = NicheSignal()
     if body.dimension in NICHE_DIMENSIONS and body.evidence:
         niche = await niche_signal(request, body.idea_text)
+    m10: httpx.AsyncClient | None = getattr(request.app.state, "m10", None)
     with LATENCY.labels(body.dimension.value).time():
-        result = await scorer.score(body, niche)
+        result = await score_with_m10(m10, body) if m10 is not None else None
+        if result is None:
+            try:
+                result = await scorer.score(body, niche)
+            except ModelOutputError as exc:
+                raise HTTPException(502, str(exc)) from exc
     SCORES.labels(body.dimension.value, "abstained" if result.score.abstained else "scored").inc()
     TOKENS.labels("in").inc(result.tokens_in)
     TOKENS.labels("out").inc(result.tokens_out)
@@ -160,10 +180,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/ready", responses={503: {"description": "The model settings are missing"}})
-def ready(request: Request) -> dict[str, str]:
+@app.get("/ready", responses={503: {"description": "Model settings missing or model loading"}})
+async def ready(request: Request) -> dict[str, str]:
     if not request.app.state.configured:
         raise HTTPException(503, "LLM_BASE_URL, LLM_API_KEY and LLM_MODEL must be set")
+    health_url: str = request.app.state.model_health
+    if health_url:
+        try:
+            async with httpx.AsyncClient(timeout=3) as client:
+                loaded = (await client.get(health_url)).status_code == 200
+        except httpx.HTTPError:
+            loaded = False
+        if not loaded:
+            raise HTTPException(503, "the model is not loaded yet")
     return {"status": "ready"}
 
 

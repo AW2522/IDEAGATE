@@ -7,7 +7,8 @@
 #   docker build -f services/model/Dockerfile -t ideagate-model:<sha> \
 #     --build-arg MODEL_URL=<release asset url> --build-arg MODEL_SHA256=<sha256> .
 
-FROM ghcr.io/ggml-org/llama.cpp:server@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
+# Pinned by digest only (the `server` tag this digest came from can move).
+FROM ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
 
 ARG MODEL_URL
 ARG MODEL_SHA256

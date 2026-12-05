@@ -10,7 +10,6 @@ free and without a model (Project Guide 7, behaviour tests).
 from __future__ import annotations
 
 import asyncio
-import json
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -122,36 +121,3 @@ def strip_fence(text: str) -> str:
         text = text[3:]
         text = text.removeprefix("json")
     return text.removesuffix("```").strip()
-
-
-class FallbackClient:
-    """The fine-tuned model first, the hosted model when it fails (Project Guide 6.2).
-
-    A reply that is not a JSON object counts as a failure: the primary is asked once more,
-    then the fallback answers and `fallbacks` grows (exported as a metric by the service).
-    The answer's `model` field tells callers which model actually scored.
-    """
-
-    def __init__(self, primary: LLMClient, fallback: LLMClient) -> None:
-        self.primary = primary
-        self.fallback = fallback
-        self.model = primary.model
-        self.fallbacks = 0
-
-    async def complete(self, system: str, user: str, max_tokens: int) -> Completion:
-        for _ in range(2):  # one retry on invalid output
-            try:
-                done = await self.primary.complete(system, user, max_tokens)
-            except LLMError:
-                break  # unreachable: no point retrying, go to the fallback
-            if _is_json_object(done.text):
-                return done
-        self.fallbacks += 1
-        return await self.fallback.complete(system, user, max_tokens)
-
-
-def _is_json_object(text: str) -> bool:
-    try:
-        return isinstance(json.loads(strip_fence(text)), dict)
-    except ValueError:
-        return False

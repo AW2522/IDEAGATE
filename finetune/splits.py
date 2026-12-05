@@ -98,6 +98,13 @@ def show(split: str) -> None:
         print()
 
 
+def target_split(row: dict[str, Any], reviewed: bool, val_ideas: set[str]) -> str | None:
+    """train, val or test; None for a test row nobody reviewed (the test set is checked only)."""
+    if row["split"] == "test":
+        return "test" if reviewed else None
+    return "val" if row["idea_card"] in val_ideas else "train"
+
+
 def export() -> int:
     rows, decided = load(), reviews()
     train_ideas = sorted({r["idea_card"] for r in rows if r["split"] == "train"})
@@ -111,13 +118,10 @@ def export() -> int:
         if label is None:
             dropped += 1
             continue
-        if row["split"] == "test":
-            if review is None:
-                unreviewed += 1
-                continue
-            split = "test"
-        else:
-            split = "val" if row["idea_card"] in val_ideas else "train"
+        split = target_split(row, review is not None, val_ideas)
+        if split is None:
+            unreviewed += 1
+            continue
         messages = row["messages"] + [{"role": "assistant", "content": answer_text(label)}]
         meta = {"id": row["id"], "dimension": row["dimension"], "reviewed": review is not None}
         if review is not None:
