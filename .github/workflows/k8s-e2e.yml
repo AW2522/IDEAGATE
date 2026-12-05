@@ -97,6 +97,25 @@ jobs:
       - name: Evaluation Job (the nightly Jenkins stage) runs in the cluster
         run: bash scripts/k8s_eval.sh
 
+      - name: Measured CPU and memory per pod (kubectl top, after the smoke tests)
+        # Evidence for the requests and limits; informational, it never fails the job.
+        continue-on-error: true
+        run: |
+          k() { kubectl --context "$KUBE_CONTEXT" "$@"; }
+          k apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+          # kind's kubelets use self-signed certificates.
+          k -n kube-system patch deploy metrics-server --type=json \
+            -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+          k -n kube-system rollout status deploy/metrics-server --timeout=180s
+          for _ in $(seq 1 24); do
+            k -n idea-validator top pods --containers >/dev/null 2>&1 && break
+            sleep 10
+          done
+          k -n idea-validator top pods --containers | tee top.txt
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat top.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Show what went wrong
         if: failure()
         run: |
