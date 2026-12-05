@@ -7,6 +7,24 @@ cited evidence.
 
 CS4032 Software Construction and Development, semester project.
 
+## For evaluators (quick path)
+
+| I want to... | Do this |
+|---|---|
+| Read the project report | [`docs/report/report.pdf`](docs/report/report.pdf) |
+| See every requirement and where it is met | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) |
+| Read the design decisions | [`docs/decisions/`](docs/decisions/) |
+| See how AI tools were used | [`docs/ai-usage-log.md`](docs/ai-usage-log.md) |
+| Run the unit tests (no servers, no keys) | `pytest libs services` |
+| Run the whole system | `docker compose up -d --build`, then open http://localhost:8080 |
+| Check the running system | `python scripts/smoke_stack.py http://localhost:8080` |
+| See the Kubernetes setup | [Kubernetes (minikube)](#kubernetes-minikube) |
+
+**Notes for running it:**
+- Real Validate and Discover runs need a Groq key (`LLM_API_KEY` in `.env`, see `.env.example`). Without one, only the unit tests and the stub agents work.
+- Use Docker Compose for evaluation. minikube and Jenkins need much more RAM, so run them one at a time and not together with Compose.
+- A full Discover run takes a few minutes because of Groq's free-tier limit.
+
 ## Key design rule
 
 Language models only produce **evidence-backed scores**. The verdict is always decided by the
