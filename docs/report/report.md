@@ -61,7 +61,7 @@ What was built (all 14 modules of the brief, each its own service and Docker ima
 | M6i, M6 | `kb` | Ingestion into idea cards and chunks with local ONNX embeddings; hybrid search (vector + full text, RRF, cross-encoder rerank) returning citable evidence ids |
 | M7 | `analyst` | k-means niches on card embeddings, names, monthly series, rising / flat / saturated, demand-vs-supply gaps (ADR 0009) |
 | M8 | `generator` | Gap Analyst → Ideator → Skeptic → M12 debate; Discover validates and ranks the survivors |
-| M9 | `scorers` | Six rubric scorers: features computed by code plus one model call per dimension, evidence ids or abstain |
+| M9 | `scorers` | Six rubric scorers: features computed by code plus one model call per dimension, evidence ids or abstain; clarifying questions for a new idea, only those whose answer changes a computed feature (U5) |
 | M10, M10t | `model`, `finetune/` | Fine-tuned Qwen2.5-1.5B (QLoRA, GGUF) behind `/score`; M9 falls back to the hosted model |
 | M11 | `verdict` | Pure verdict engine: gates, weighted score, confidence, thresholds, sensitivity, what-if |
 | M12 | `critic` | Claim check of objections and challenges; input rail against prompt injection |
@@ -240,7 +240,9 @@ most scores take 35–44 s and fall back; on a faster node M10 answers within th
   lines plus an index row in Postgres. Users see their own trace in the UI's M13 tab.
 * **Budgets and approval.** Each run has limits on tokens, steps, pages and cost; before a step M3
   compares the planned usage with what is left and, if it would go over, pauses and asks the
-  student. M5 enforces its own per-source rate limits.
+  student. The tool layer has a run budget too: M3 passes the run id through M4 to M5, which
+  allows each run 60 network requests and 40 MB (cache answers free) on top of its per-host
+  rate limits, then refuses.
 * **Registry and versions.** Rubrics (`r1`), verdict rules (`w2`) and the engine version are
   stored in every verdict and in the cache key; stub output is labelled `stub-r0`.
 * **Replay.** The verdict step records the exact request it sent to M11, which holds every agent
