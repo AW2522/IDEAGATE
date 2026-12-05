@@ -1,14 +1,15 @@
 # AI-usage log
 
 Required by the project rules (Description 1.3, Guide 11.2). Record what AI wrote,
-what we changed and why. Keep it updated with each pull request.
+what we changed and why. Keep it updated with each pull request. The first four rows' last
+columns were completed on 2026-12-05 from the commits named in them (both members to confirm).
 
 | Date | Tool | What we asked for | What we changed | Why |
 |------|------|-------------------|-----------------|-----|
-| 2026-12-02 | Claude Code | Requirements analysis, architecture proposal, Phase 0 repository skeleton (shared schemas, verdict config, compose, CI) | | |
-| 2026-12-02 | Claude Code | M11 Verdict Engine: rules, sensitivity, what-if, API, Dockerfile, unit tests, smoke test, decision record 0002 | | |
-| 2026-12-02 | Claude Code | M2 Profile service: layered routes/services/repositories, Alembic migration, auth (scrypt + JWT), Redis verdict cache, tests, decision record 0003 | | |
-| 2026-12-02 | Claude Code | M1 gateway (JWT, Redis rate limits, upstream error mapping, contract tests) and React UI (login, profile, ideas, component tests, nginx with runtime gateway address) | | |
+| 2026-12-02 | Claude Code | Requirements analysis, architecture proposal, Phase 0 repository skeleton (shared schemas, verdict config, compose, CI) | Pinned the image scanner (trivy-action) to an existing release tag after the first CI run failed on a tag that does not exist (`341e211`) | A CI action must point to a real, fixed version |
+| 2026-12-02 | Claude Code | M11 Verdict Engine: rules, sensitivity, what-if, API, Dockerfile, unit tests, smoke test, decision record 0002 | Moved the base image to a patched `python:3.12.16-slim-trixie` (`85570f0`) | The image scan in CI reported vulnerabilities in the first base image |
+| 2026-12-02 | Claude Code | M2 Profile service: layered routes/services/repositories, Alembic migration, auth (scrypt + JWT), Redis verdict cache, tests, decision record 0003 | Patched base image (`0ac53d5`) and upgraded PyJWT to 2.15.1 (`ee2ecea`) | The CI scan found a critical PyJWT CVE in the version first chosen |
+| 2026-12-02 | Claude Code | M1 gateway (JWT, Redis rate limits, upstream error mapping, contract tests) and React UI (login, profile, ideas, component tests, nginx with runtime gateway address) | Patched a critical brotli CVE in the nginx image and stopped the docker job matrix from cancelling the other images on the first failure (`d42237e`) | Found by the image scan; fail-fast hid which other images also failed |
 | 2026-12-02 | Claude Code | First Kubernetes deployment (manifests, deploy and secret scripts, kubeconform CI job); fixed UI image CVE and CI matrix fail-fast | Probe timeouts raised after the 1 s default restarted a healthy Postgres; Redis moved to a StatefulSet with a volume | Found while deploying on minikube |
 | 2026-12-03 | Claude Code | Jenkins pipeline in a container (Jenkinsfile, Configuration as Code, local registry, cluster smoke-test script, pinned plugins with checksums), decision record 0004 | Plugin lock file was first written with CRLF line endings on Windows and failed checksum checks; fixed to always write LF | Found while building the Jenkins image |
 | 2026-12-03 | Claude Code | M13 tracing (shared Tracer and Budget, trace service with JSON lines + Postgres index) and M3 orchestrator (state machines, parallel agents with retries/timeouts, budget stop with approval, what-if/challenge re-runs, stub agents), gateway run routes with SSE, decision record 0005 | Fixed a live stream that ended one event early (the final `done` state was missing); M13 status now updated before the state is shown; one approval always covers the waiting step | Found by checking the stream through nginx on compose and by a new regression test |
