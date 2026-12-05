@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "allowed": {
+      "title": "Allowed",
+      "type": "boolean"
+    },
+    "text": {
+      "description": "The text to use: personal data redacted",
+      "title": "Text",
+      "type": "string"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "redactions": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Redactions",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "allowed",
+    "text"
+  ],
+  "title": "ScreenResponse",
+  "type": "object"
+}

@@ -31,11 +31,22 @@ class HostRules(BaseModel):
         return self.rate_per_minute
 
 
+class RunBudget(BaseModel):
+    """What one run (a caller's X-Run-Id) may spend in M5: network requests and bytes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_requests: int = Field(default=60, ge=1)
+    max_bytes: int = Field(default=40_000_000, ge=1)
+    ttl_seconds: int = Field(default=3600, ge=60)
+
+
 class ToolsConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: str
     hosts: dict[str, HostRules]
+    run_budget: RunBudget = RunBudget()
 
     def rules_for(self, host: str) -> HostRules | None:
         """None means the host is not on the allow-list."""
@@ -49,7 +60,9 @@ def load_config(path: Path) -> ToolsConfig:
         host.lower(): HostRules(**{**defaults, **(overrides or {})})
         for host, overrides in raw["domains"].items()
     }
-    return ToolsConfig(version=str(raw["version"]), hosts=hosts)
+    return ToolsConfig(
+        version=str(raw["version"]), hosts=hosts, run_budget=RunBudget(**raw.get("run_budget", {}))
+    )
 
 
 def config_path() -> Path:

@@ -2,6 +2,10 @@
 
 POST /fetch               one allow-listed page as sanitised text
 POST /connectors/{source} structured, sanitised items from hn | github | yc
+GET  /budget/{run_id}     what a run has spent of its M5 budget (requests, bytes)
+
+A caller names its run with the X-Run-Id header; M5 then holds the run to the budget in
+config/tools.yaml (`run_budget`) and answers 429 once it is used.
 """
 
 from __future__ import annotations
@@ -13,7 +17,7 @@ from datetime import datetime
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import Field
@@ -23,7 +27,7 @@ from ideagate_common.schemas import Source, SourceItem, Strict
 
 from .config import get_config
 from .connectors import CONNECTORS
-from .fetcher import Fetcher, FetchError
+from .fetcher import Fetcher, FetchError, current_run
 from .sanitiser import clean
 
 INJECTIONS = Counter(
@@ -56,6 +60,16 @@ def get_fetcher(request: Request) -> Fetcher:
 
 
 FetcherDep = Annotated[Fetcher, Depends(get_fetcher)]
+RUN_ID = r"^[A-Za-z0-9_-]{1,64}$"
+
+
+async def run_scope(x_run_id: Annotated[str | None, Header(pattern=RUN_ID)] = None) -> str | None:
+    """Charge this request's network use to the caller's run (if it names one)."""
+    current_run.set(x_run_id)
+    return x_run_id
+
+
+RunScope = Annotated[str | None, Depends(run_scope)]
 
 
 @app.exception_handler(FetchError)
@@ -83,7 +97,7 @@ class FetchOut(Strict):
 
 
 @app.post("/fetch")
-async def fetch(body: FetchIn, fetcher: FetcherDep) -> FetchOut:
+async def fetch(body: FetchIn, fetcher: FetcherDep, _run: RunScope) -> FetchOut:
     result = await fetcher.get(body.url)
     content_type = result.content_type.split(";")[0].strip().lower()
     if content_type not in TEXT_TYPES:
@@ -119,11 +133,20 @@ class ConnectorOut(Strict):
 
 
 @app.post("/connectors/{source}")
-async def connector(source: Source, body: ConnectorIn, fetcher: FetcherDep) -> ConnectorOut:
+async def connector(
+    source: Source, body: ConnectorIn, fetcher: FetcherDep, _run: RunScope
+) -> ConnectorOut:
     items = await CONNECTORS[source](fetcher, body.query, body.limit, body.days)
     removed = sum(i.injections_removed for i in items)
     INJECTIONS.labels(source.value).inc(removed)
     return ConnectorOut(source=source, count=len(items), injections_removed=removed, items=items)
+
+
+@app.get("/budget/{run_id}")
+async def budget(
+    run_id: Annotated[str, Path(pattern=RUN_ID)], fetcher: FetcherDep
+) -> dict[str, int]:
+    return await fetcher.usage(run_id)
 
 
 # ------------------------------------------------------------------ health

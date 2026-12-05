@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "Compute": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "Compute",
+      "type": "string"
+    },
+    "Dimension": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "description": "A citable piece of text retrieved from the knowledge base (M6).",
+      "properties": {
+        "evidence_id": {
+          "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "card_id",
+        "quote",
+        "source",
+        "url",
+        "retrieved_at"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "StudentProfile": {
+      "additionalProperties": false,
+      "description": "What the verdict is personalised to (M2).",
+      "properties": {
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "hours_per_week": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 80.0,
+          "title": "Hours Per Week",
+          "type": "number"
+        },
+        "weeks_available": {
+          "exclusiveMinimum": 0,
+          "maximum": 104,
+          "title": "Weeks Available",
+          "type": "integer"
+        },
+        "team_size": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Team Size",
+          "type": "integer"
+        },
+        "compute": {
+          "$ref": "#/$defs/Compute",
+          "default": "laptop"
+        },
+        "goal": {
+          "$ref": "#/$defs/Goal"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "user_id": {
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hours_per_week",
+        "weeks_available",
+        "team_size",
+        "goal",
+        "user_id"
+      ],
+      "title": "StudentProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "POST /score on M9 (and later the fine-tuned M10): rubric dimension, idea, evidence.",
+  "properties": {
+    "dimension": {
+      "$ref": "#/$defs/Dimension"
+    },
+    "idea_text": {
+      "maxLength": 4000,
+      "minLength": 2,
+      "title": "Idea Text",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/StudentProfile"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceItem"
+      },
+      "maxItems": 50,
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dimension",
+    "idea_text",
+    "profile"
+  ],
+  "title": "ScoreRequest",
+  "type": "object"
+}

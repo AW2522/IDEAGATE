@@ -1,0 +1,65 @@
+# M9 Validation agents: rubric scorers (POST /score, /estimate). Each score is computed
+# features + a hosted-model judgment and cites retrieved evidence ids, or abstains.
+# The model is outside the cluster, so this pod has its own narrow egress rule
+# (network-policy.yaml: scorers-to-internet, HTTPS only, public addresses only).
+apiVersion: v1
+kind: Service
+metadata:
+  name: scorers
+  namespace: idea-validator
+  labels: { app: scorers }
+spec:
+  selector: { app: scorers }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scorers
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: scorers } }
+  template:
+    metadata: { labels: { app: scorers } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: scorers
+          image: ideagate-scorers:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: RUBRICS_DIR, value: /rubrics }
+            - name: LLM_API_KEY
+              valueFrom: { secretKeyRef: { name: app-secrets, key: LLM_API_KEY } }
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 80Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: rubrics, mountPath: /rubrics, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: rubrics
+          configMap: { name: rubrics }
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }

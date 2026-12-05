@@ -39,6 +39,10 @@ jobs:
           services/tools/tool_service
           services/scouts/scout_service
           services/kb/kb_service
+          services/analyst/analyst_service
+          services/scorers/scorer_service
+          services/critic/critic_service
+          services/generator/generator_service
       - name: Schema files up to date
         run: python -m ideagate_common.export_schemas --check
       - name: Unit tests (including the Verdict Engine)
@@ -109,7 +113,9 @@ jobs:
           curl --proto =https --tlsv1.2 -sSfL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
             | tar -xz kubeconform
       - name: Render and validate Kubernetes manifests
-        run: kubectl kustomize k8s | ./kubeconform -strict -summary -
+        run: |
+          kubectl kustomize k8s | ./kubeconform -strict -summary -
+          ./kubeconform -strict -summary k8s/jobs/
 
   docker:
     runs-on: ubuntu-latest
@@ -117,7 +123,7 @@ jobs:
       # One image failing must not cancel the others: each is a separate required check.
       fail-fast: false
       matrix:
-        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, gateway, ui]
+        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, analyst, model, scorers, critic, generator, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA

@@ -62,3 +62,65 @@ export async function api<T>(
   }
   return data as T;
 }
+
+/** Ids that reach a request path must have the server's exact format (they can come from the URL). */
+export const RUN_ID = /^run_[a-f0-9]{12}$/;
+export const IDEA_ID = /^idea_[a-f0-9]{12}$/;
+
+export function checkedRunId(id: string): string {
+  if (!RUN_ID.test(id)) throw new ApiError(400, "invalid run id");
+  return id;
+}
+
+export interface StreamEvent {
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Live run events (Server-Sent Events) from GET /api/runs/{id}/events.
+ * EventSource cannot send the Authorization header, so this reads the stream with fetch.
+ * Resolves when the stream ends; rejects if it cannot be opened.
+ */
+export async function streamEvents(
+  runId: string,
+  onEvent: (event: StreamEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const token = getToken();
+  const resp = await fetch(`${BASE}/runs/${checkedRunId(runId)}/events`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal,
+  });
+  if (!resp.ok || !resp.body) throw new ApiError(resp.status, "live updates unavailable");
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? ""; // the last piece may be incomplete
+    for (const block of blocks) {
+      const event = parseEvent(block);
+      if (event) onEvent(event);
+    }
+  }
+}
+
+/** One SSE block ("event: x" + "data: {...}") as an event; null for keep-alives and bad JSON. */
+export function parseEvent(block: string): StreamEvent | null {
+  let type = "message";
+  let data = "";
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) type = line.slice(6).trim();
+    else if (line.startsWith("data:")) data += line.slice(5).trim();
+  }
+  if (!data) return null;
+  try {
+    return { type, data: JSON.parse(data) as Record<string, unknown> };
+  } catch {
+    return null; // a malformed event is skipped, the stream goes on
+  }
+}

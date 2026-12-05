@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+    <style>
+      .box { fill: #eef4fb; stroke: #3d6fa8; stroke-width: 1.4; rx: 8; }
+      .agent { fill: #f1f8ee; stroke: #4f8a3a; stroke-width: 1.4; rx: 8; }
+      .data { fill: #fdf5e6; stroke: #b07d2a; stroke-width: 1.4; rx: 8; }
+      .edge { fill: #f6eef6; stroke: #8a4f8a; stroke-width: 1.4; rx: 8; }
+      .zone { fill: none; stroke: #999; stroke-dasharray: 6 4; rx: 12; }
+      .t { font-weight: 600; }
+      .s { font-size: 11px; fill: #444; }
+      line, path.l { stroke: #555; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+    </style>
+  </defs>
+
+  <rect class="zone" x="150" y="10" width="840" height="580"/>
+  <text x="165" y="30" class="s">Kubernetes namespace idea-validator (default-deny NetworkPolicy)</text>
+
+  <!-- entry path -->
+  <rect class="edge" x="10" y="60" width="110" height="50"/>
+  <text x="65" y="85" text-anchor="middle" class="t">Student</text>
+  <text x="65" y="101" text-anchor="middle" class="s">browser</text>
+
+  <rect class="edge" x="175" y="60" width="130" height="50"/>
+  <text x="240" y="82" text-anchor="middle" class="t">Ingress</text>
+  <text x="240" y="98" text-anchor="middle" class="s">ideagate.local</text>
+
+  <rect class="box" x="345" y="60" width="140" height="50"/>
+  <text x="415" y="82" text-anchor="middle" class="t">M1 UI (nginx)</text>
+  <text x="415" y="98" text-anchor="middle" class="s">pages, /api proxy</text>
+
+  <rect class="box" x="525" y="60" width="160" height="50"/>
+  <text x="605" y="82" text-anchor="middle" class="t">M1 Gateway</text>
+  <text x="605" y="98" text-anchor="middle" class="s">JWT, rate limits</text>
+
+  <line x1="120" y1="85" x2="173" y2="85"/>
+  <line x1="305" y1="85" x2="343" y2="85"/>
+  <line x1="485" y1="85" x2="523" y2="85"/>
+
+  <!-- core -->
+  <rect class="box" x="525" y="160" width="160" height="56"/>
+  <text x="605" y="183" text-anchor="middle" class="t">M3 Orchestrator</text>
+  <text x="605" y="200" text-anchor="middle" class="s">state machines, budgets</text>
+  <line x1="605" y1="110" x2="605" y2="158"/>
+
+  <rect class="box" x="760" y="60" width="210" height="46"/>
+  <text x="865" y="80" text-anchor="middle" class="t">M2 Profiles + Cache</text>
+  <text x="865" y="96" text-anchor="middle" class="s">users, ideas, verdicts</text>
+  <line x1="685" y1="80" x2="758" y2="80"/>
+  <path class="l" d="M685,170 C720,150 730,110 758,98"/>
+
+  <rect class="box" x="760" y="140" width="210" height="46"/>
+  <text x="865" y="160" text-anchor="middle" class="t">M11 Verdict Engine</text>
+  <text x="865" y="176" text-anchor="middle" class="s">rules only, no LLM</text>
+  <line x1="685" y1="182" x2="758" y2="168"/>
+
+  <rect class="box" x="760" y="214" width="210" height="46"/>
+  <text x="865" y="234" text-anchor="middle" class="t">M13 Traces</text>
+  <text x="865" y="250" text-anchor="middle" class="s">dashboard, replay</text>
+  <line x1="685" y1="200" x2="758" y2="232"/>
+
+  <!-- agents -->
+  <text x="585" y="365" class="s">agents called by M3 (parallel, timeouts, retries)</text>
+  <rect class="agent" x="175" y="272" width="120" height="50"/>
+  <text x="235" y="294" text-anchor="middle" class="t">M12 Critic</text>
+  <text x="235" y="310" text-anchor="middle" class="s">claims, input rail</text>
+
+  <rect class="agent" x="310" y="272" width="120" height="50"/>
+  <text x="370" y="294" text-anchor="middle" class="t">M6 Knowledge</text>
+  <text x="370" y="310" text-anchor="middle" class="s">hybrid search</text>
+
+  <rect class="agent" x="445" y="272" width="120" height="50"/>
+  <text x="505" y="294" text-anchor="middle" class="t">M9 Scorers</text>
+  <text x="505" y="310" text-anchor="middle" class="s">6 rubrics</text>
+
+  <rect class="agent" x="580" y="272" width="120" height="50"/>
+  <text x="640" y="294" text-anchor="middle" class="t">M7 Analyst</text>
+  <text x="640" y="310" text-anchor="middle" class="s">niches, gaps</text>
+
+  <rect class="agent" x="715" y="290" width="120" height="50"/>
+  <text x="775" y="312" text-anchor="middle" class="t">M8 Generator</text>
+  <text x="775" y="328" text-anchor="middle" class="s">debate</text>
+
+  <rect class="agent" x="850" y="290" width="120" height="50"/>
+  <text x="910" y="312" text-anchor="middle" class="t">M4 Scouts</text>
+  <text x="910" y="328" text-anchor="middle" class="s">HN, GitHub, YC</text>
+
+  <path class="l" d="M560,216 C450,240 300,240 240,270"/>
+  <path class="l" d="M575,216 C500,240 400,250 372,270"/>
+  <line x1="590" y1="216" x2="515" y2="270"/>
+  <line x1="610" y1="216" x2="635" y2="270"/>
+  <path class="l" d="M650,216 C700,250 750,260 770,288"/>
+  <path class="l" d="M672,216 C700,282 860,276 905,288"/>
+
+  <rect class="agent" x="445" y="370" width="120" height="50"/>
+  <text x="505" y="392" text-anchor="middle" class="t">M10 Model</text>
+  <text x="505" y="408" text-anchor="middle" class="s">fine-tuned 1.5B</text>
+  <line x1="505" y1="322" x2="505" y2="368"/>
+
+  <!-- tools / internet -->
+  <rect class="edge" x="850" y="400" width="120" height="50"/>
+  <text x="910" y="422" text-anchor="middle" class="t">M5 Tools</text>
+  <text x="910" y="438" text-anchor="middle" class="s">only door out</text>
+  <line x1="910" y1="340" x2="910" y2="398"/>
+
+  <rect class="edge" x="850" y="510" width="120" height="44"/>
+  <text x="910" y="530" text-anchor="middle" class="t">Internet</text>
+  <text x="910" y="545" text-anchor="middle" class="s">public sources</text>
+  <line x1="910" y1="450" x2="910" y2="508"/>
+
+  <rect class="edge" x="10" y="400" width="125" height="50"/>
+  <text x="72" y="422" text-anchor="middle" class="t">Hosted LLM</text>
+  <text x="72" y="438" text-anchor="middle" class="s">Groq (fallback)</text>
+  <path class="l" d="M445,310 C300,360 200,400 137,420"/>
+
+  <!-- data + batch -->
+  <rect class="data" x="175" y="470" width="250" height="56"/>
+  <text x="300" y="493" text-anchor="middle" class="t">Postgres 16 + pgvector</text>
+  <text x="300" y="510" text-anchor="middle" class="s">app tables, raw items, cards, vectors</text>
+
+  <rect class="data" x="445" y="470" width="120" height="56"/>
+  <text x="505" y="493" text-anchor="middle" class="t">Redis</text>
+  <text x="505" y="510" text-anchor="middle" class="s">cache, limits</text>
+
+  <rect class="data" x="590" y="470" width="240" height="56"/>
+  <text x="710" y="493" text-anchor="middle" class="t">CronJobs</text>
+  <text x="710" y="510" text-anchor="middle" class="s">scouts, kb-ingest (M6i) + drift, analyst</text>
+
+  <path class="l" d="M370,322 C360,380 320,420 305,468"/>
+</svg>

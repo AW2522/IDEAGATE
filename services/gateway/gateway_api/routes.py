@@ -49,6 +49,10 @@ class IdeaRevise(Strict):
     text: str = Field(min_length=10, max_length=5000)
 
 
+class IdeaDraft(Strict):
+    text: str = Field(min_length=10, max_length=5000)
+
+
 class RunBudget(Strict):
     """A user may lower the run budget; going over it needs an approval."""
 
@@ -132,6 +136,12 @@ async def list_ideas(user: CurrentUser, profiles: Profiles) -> Any:
 async def create_idea(body: IdeaCreate, user: CurrentUser, profiles: Profiles) -> Any:
     payload = {**body.model_dump(), "user_id": user, "source": "own"}
     return await forward(profiles, "POST", "/ideas", json=payload)
+
+
+@router.post("/ideas/clarify", tags=["ideas"])
+async def clarify_idea(body: IdeaDraft, user: CurrentUser, orch: Orchestrator) -> Any:
+    """U5: questions about a new idea, asked only when the answer changes the result."""
+    return await forward(orch, "POST", "/clarify", json={"text": body.text, "user_id": user})
 
 
 @router.get("/ideas/{idea_id}/versions", tags=["ideas"])

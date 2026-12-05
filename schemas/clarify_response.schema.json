@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "ClarifyChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "adds": {
+          "description": "Sentence added to the idea text; empty adds nothing",
+          "title": "Adds",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "adds"
+      ],
+      "title": "ClarifyChoice",
+      "type": "object"
+    },
+    "ClarifyQuestion": {
+      "additionalProperties": false,
+      "description": "A question asked only because its answer changes a computed feature of a score.",
+      "properties": {
+        "id": {
+          "enum": [
+            "stack",
+            "data",
+            "own_model"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "minItems": 1,
+          "title": "Changes",
+          "type": "array"
+        },
+        "prefix": {
+          "description": "For a free-text answer: put before it in the idea text",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "choices": {
+          "description": "Empty: the answer is free text",
+          "items": {
+            "$ref": "#/$defs/ClarifyChoice"
+          },
+          "title": "Choices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "why",
+        "changes",
+        "prefix"
+      ],
+      "title": "ClarifyQuestion",
+      "type": "object"
+    },
+    "Dimension": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/ClarifyQuestion"
+      },
+      "maxItems": 3,
+      "title": "Questions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "questions"
+  ],
+  "title": "ClarifyResponse",
+  "type": "object"
+}

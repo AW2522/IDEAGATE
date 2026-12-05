@@ -1,0 +1,114 @@
+# M7 Niche and Trend Analyst: one image, two uses.
+#  - A Deployment serves GET /niches, /niches/{id}, /gaps and POST /niches/match (it only
+#    reads what the last analysis wrote; /niches/match asks M6 for similar cards).
+#  - The CronJob `analyst` runs `python -m analyst_service.analyze`: clusters the cards
+#    into named niches, monthly series, trends and gaps (ADR 0009).
+# No model and no internet: the card embeddings are already in Postgres.
+apiVersion: v1
+kind: Service
+metadata:
+  name: analyst
+  namespace: idea-validator
+  labels: { app: analyst }
+spec:
+  selector: { app: analyst }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analyst
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: analyst } }
+  template:
+    metadata: { labels: { app: analyst } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: analyst
+          image: ideagate-analyst:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: ANALYST_CONFIG, value: /config/analyst.yaml }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: config
+          configMap: { name: analyst-config }
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }
+---
+# Analysis every 6 hours, 30 minutes after `kb-ingest` (45 */6), so new cards are in
+# niches within the hour. Forbid: runs never overlap. A retry is safe: each run replaces
+# the previous analysis in one transaction, and niche ids come from the data.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: analyst
+  namespace: idea-validator
+  labels: { app: analyst-job }
+spec:
+  schedule: "15 1-23/6 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: { labels: { app: analyst-job } }
+        spec:
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+          containers:
+            - name: analyze
+              image: ideagate-analyst:dev
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "analyst_service.analyze"]
+              env:
+                - { name: ANALYST_CONFIG, value: /config/analyst.yaml }
+                - name: DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+              resources:
+                requests: { cpu: 100m, memory: 192Mi }
+                limits: { cpu: 1000m, memory: 512Mi }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+              volumeMounts:
+                - { name: config, mountPath: /config, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: config
+              configMap: { name: analyst-config }
+            - name: tmp
+              emptyDir: { sizeLimit: 16Mi }

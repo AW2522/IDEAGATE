@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "description": "POST /screen on M12 (input rail): text a user typed, before any agent sees it.",
+  "properties": {
+    "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "kind": {
+      "default": "idea",
+      "enum": [
+        "idea",
+        "challenge",
+        "profile"
+      ],
+      "title": "Kind",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "ScreenRequest",
+  "type": "object"
+}

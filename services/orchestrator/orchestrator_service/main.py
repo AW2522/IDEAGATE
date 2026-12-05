@@ -7,6 +7,7 @@ Progress: GET /runs/{id} (a snapshot) or GET /runs/{id}/events (a live SSE strea
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -21,10 +22,22 @@ from pydantic import Field, model_validator
 from ideagate_common.schemas import Dimension, Objection, Strict
 from ideagate_common.tracing import BudgetLimits
 
-from .agents import HttpRetriever, HttpScout, stub_agents
+from .agents import (
+    HttpCritic,
+    HttpEstimator,
+    HttpGenerator,
+    HttpGuard,
+    HttpNicheAnalyst,
+    HttpRetriever,
+    HttpScorer,
+    HttpScout,
+    stub_agents,
+)
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
+
+log = logging.getLogger("orchestrator")
 
 RUNS_STARTED = Counter("ideagate_runs_started_total", "Runs started", ["workflow"])
 
@@ -59,14 +72,45 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             base_url=settings.kb_url, timeout=settings.orchestrator.policy.timeout_s
         )
         agents.retriever = HttpRetriever(kb)
+    scorers = None
+    if settings.scorers_url:
+        # Real M9 scorers (one hosted-model call each): the agent timeout as well.
+        scorers = httpx.AsyncClient(
+            base_url=settings.scorers_url, timeout=4 * settings.orchestrator.policy.timeout_s
+        )
+        agents.scorers = [HttpScorer(d, scorers) for d in Dimension]
+        agents.estimator = HttpEstimator(scorers)
+        agents.rubrics_version = settings.rubrics_version
+    critic = None
+    if settings.critic_url:
+        # Real M12: input rail before retrieval, claim check for challenges.
+        critic = httpx.AsyncClient(
+            base_url=settings.critic_url, timeout=3 * settings.orchestrator.policy.timeout_s
+        )
+        agents.critic = HttpCritic(critic)
+        agents.guard = HttpGuard(critic)
+    analyst = None
+    if settings.analyst_url:
+        analyst = httpx.AsyncClient(
+            base_url=settings.analyst_url, timeout=settings.upstream_timeout_seconds
+        )
+        agents.niche_analyst = HttpNicheAnalyst(analyst)
+    generator = None
+    if settings.generator_url:
+        # The debate makes several model calls in a row: allow a few agent timeouts.
+        generator = httpx.AsyncClient(
+            base_url=settings.generator_url, timeout=10 * settings.orchestrator.policy.timeout_s
+        )
+        agents.generator = HttpGenerator(generator)
     orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
+    app.state.scorers = scorers  # None: no M9, so no clarifying questions
     try:
         yield
     finally:
         orchestrator.shutdown()
         await services.aclose()
-        for extra in (scouts, kb):
+        for extra in (scouts, kb, scorers, critic, analyst, generator):
             if extra is not None:
                 await extra.aclose()
 
@@ -112,6 +156,11 @@ class ValidateIn(Strict):
     version: int = Field(ge=1, le=1000)
     use_cache: bool = True
     budget: BudgetIn | None = None
+
+
+class ClarifyIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    text: str = Field(min_length=10, max_length=5000)
 
 
 class DiscoverIn(Strict):
@@ -186,6 +235,27 @@ async def validate(body: ValidateIn, orch: Orch) -> dict[str, Any]:
     except UpstreamError as exc:
         raise _upstream(exc) from exc
     return _started(run)
+
+
+@app.post("/clarify")
+async def clarify(body: ClarifyIn, orch: Orch, request: Request) -> dict[str, Any]:
+    """U5: questions for a new idea whose answers change the result (M9 decides which)."""
+    scorers: httpx.AsyncClient | None = getattr(request.app.state, "scorers", None)
+    if scorers is None:
+        return {"questions": []}
+    try:
+        profile, _ = await orch.services.get_profile(body.user_id)
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    payload = {"idea_text": body.text, "profile": profile.model_dump(mode="json")}
+    try:
+        response = await scorers.post("/clarify", json=payload)
+        response.raise_for_status()
+    except httpx.HTTPError as exc:  # optional step: the user can still validate
+        log.warning("clarify failed: %s", exc)
+        return {"questions": []}
+    out: dict[str, Any] = response.json()
+    return out
 
 
 @app.post("/runs/discover", status_code=status.HTTP_202_ACCEPTED)

@@ -1,0 +1,34 @@
+# M7 Niche and Trend Analyst. Mounted as the `analyst-config` ConfigMap on Kubernetes.
+# Bump `version` on every change: each analysis run records the version it used.
+version: a1
+
+clustering:                 # spherical k-means on the card embeddings (ADR 0009)
+  k_min: 12                 # the number of niches is chosen by silhouette in this range
+  k_max: 36
+  k_step: 4
+  restarts: 3               # best of 3 starts per k (fixed seed: same data, same niches)
+  max_iter: 60
+  seed: 7
+  silhouette_sample: 2000   # cards used to compute the silhouette score
+
+stable_ids:
+  min_similarity: 0.85      # a new cluster keeps an old niche's id if their centres are this close
+
+naming:
+  words: 3                  # words in a niche name
+  keywords: 8               # keywords stored per niche
+  min_cards: 4              # a word must appear in at least this many cards of the niche
+
+trends:
+  history_months: 24        # length of the stored monthly series
+  window_months: 6          # the trend is the slope over the last 6 complete months
+  min_source_month: 15      # a source counts in a month only with at least 15 cards then
+  rising_slope: 0.05        # relative change in share per month (0.05 = about +25% in 6 months)
+  saturated_percentile: 0.75  # "many products": top quarter of niches by recent products
+
+gaps:
+  supply_months: 24         # products counted over the last 24 months
+  min_signal_cards: 3       # a demand signal needs at least 3 cards of that source in the niche
+  min_score: 0.15
+  max_gaps: 10
+  evidence: 5               # evidence ids per gap (the cards with the most attention)

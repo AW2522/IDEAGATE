@@ -10,7 +10,7 @@ set -euo pipefail
 
 IMAGE=python:3.12.16-slim-trixie
 PIP_TOOLS=pip-tools==7.5.0
-SERVICES=(verdict profiles traces orchestrator gateway tools scouts kb)
+SERVICES=(verdict profiles traces orchestrator gateway tools scouts kb analyst scorers critic generator)
 
 # MSYS_NO_PATHCONV keeps Git Bash on Windows from rewriting the container paths.
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W 2>/dev/null || pwd):/src" -w /src "$IMAGE" sh -ec "

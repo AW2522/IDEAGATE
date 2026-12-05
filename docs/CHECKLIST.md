@@ -17,7 +17,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] `docker-compose.yml` for local development (Postgres + pgvector, Redis, services)
 - [x] GitHub Actions workflow on every pull request *(main)*
 - [x] `main` protected by a ruleset: pull requests only, 1 approval, required checks, no bypass, no force-push or deletion
-- [ ] Jehangir added as collaborator: invited as `jehangirahmed871-create`, waiting for him to accept
+- [x] Jehangir added as collaborator (`jehangirahmed871-create`, accepted; he reviewed and approved 16 pull requests)
 - [x] Laptop setup: Docker data, minikube, temp, pip/npm/Hugging Face caches on `D:`; WSL capped at 4 GB RAM
 - [ ] Both members can run `pytest` and `docker compose up` from the README
 
@@ -49,9 +49,9 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Rate limits in Redis (shared by all replicas, `Retry-After`) and input validation
 - [x] Upstream failures hidden: unreachable service 503, upstream crash 502 with no internals
 - [x] UI pages: login/register, profile, ideas list and create
-- [ ] UI pages: Validate, Discover, verdict card, history, compare (need M3/M9)
-- [ ] Live progress stream (SSE): running agent, tool calls, spend *(backend done: `GET /api/runs/{id}/events` streams through nginx; UI page still to build)*
-- [ ] Approval prompt for expensive steps *(backend done: `POST /api/runs/{id}/approval`; UI still to build)*
+- [x] UI pages: Validate, Discover, verdict card (module tabs + dimension filter), history, compare *(every API call verified live through nginx; rendering by vitest)*
+- [x] Live progress stream (SSE): running agent, tool calls, spend (fetch-based stream with polling fallback)
+- [x] Approval prompt for expensive steps (shown in the live run panel)
 - [x] Component tests (UI) in CI; gateway contract tests against the real M2 code
 
 ### M3 Orchestrator *(stub agents until M4-M12 exist; ADR 0005)*
@@ -96,61 +96,61 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Retrieval quality on at least 20 hand-written queries; CI gate fails below baseline *(24 queries, `retrieval` job; hybrid + rerank recall@10 0.87, MRR 0.95)*
 
 ### M7 Niche and Trend Analyst
-- [ ] Cards clustered into named niches
-- [ ] Monthly time series; rising, flat and saturated niches
-- [ ] List of gaps feeding M8 and M9
+- [x] Cards clustered into named niches *(k-means on card embeddings, k by silhouette, names from distinctive words; 12 niches from 5,525 cards; ADR 0009)*
+- [x] Monthly time series; rising, flat and saturated niches *(24-month `niche_stats`; trend from per-source share; 5 / 5 / 2 on real data)*
+- [x] List of gaps feeding M8 and M9 *(`GET /gaps` with evidence ids; `POST /niches/match` for Discover and the trend feature)*
 
 ## Phase 3: Agents and user workflows
 
 ### M9 Validation agents
-- [ ] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk
-- [ ] Own rubric, tools and output schema each; computed features plus model judgment
-- [ ] Every score cites evidence ids, otherwise the scorer abstains
-- [ ] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
+- [x] Four scorers in parallel: Demand/Pain, Competition/Differentiation, Feasibility, Risk *(one call per dimension, six in parallel from M3; live on Groq)*
+- [x] Own rubric, tools and output schema each; computed features plus model judgment *(0.7 model + 0.3 features; M7 niche trend as a tool)*
+- [x] Every score cites evidence ids, otherwise the scorer abstains *(invented ids dropped; replay tests)*
+- [x] Versioned rubric files (anchors 0-5, an example per level) for all six dimensions
 
 ### M12 Critic and Guardrails
-- [ ] Claim check against evidence (`POST /check`)
-- [ ] Injection defence: fetched text is data
-- [ ] Input rail; approval above budget
+- [x] Claim check against evidence (`POST /check`) *(rules, then the model; unverified = rejected; live challenge tests)*
+- [x] Injection defence: fetched text is data *(shared patterns in M5 and M12; quotes marked as data in every prompt; poisoned evidence never supports a claim)*
+- [x] Input rail; approval above budget *(`POST /screen` before retrieval; budget stop with approval in M3)*
 
 ### M8 Idea Generator agents
-- [ ] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds)
-- [ ] Every idea cites its gap evidence; ideas defeated with evidence are dropped
-- [ ] Ideas fit the profile; no renamed copies of existing products
+- [x] Ideator, Gap Analyst and Skeptic debate (at most 3 rounds) *(M12 checks every objection; live on compose)*
+- [x] Every idea cites its gap evidence; ideas defeated with evidence are dropped *(foreign ids rejected by code; replay tests)*
+- [x] Ideas fit the profile; no renamed copies of existing products *(profile and interests in the prompt and gap choice; Skeptic compares with similar products; survivors are validated)*
 
 ### User stories (Description Section 2)
-- [ ] U1 Sign up, log in, save a profile that changes later recommendations
-- [ ] U2 Discover: ranked ideas, each with a verdict and short reason
-- [ ] U3 Watch the agents work live (agent, tool calls, spend)
-- [ ] U4 Approve or decline an expensive deep search (cost stated, waits)
-- [ ] U5 Validate own idea; only result-changing clarifying questions
-- [ ] U6 Verdict card: verdict, gates, six scores with evidence links, weights, confidence, stability
-- [ ] U7 "What would make this GO?" with version 2 computed by the engine
-- [ ] U8 Challenge a claim: critic defends or removes it
-- [ ] U9 History, versions, compare two ideas on all six dimensions
-- [ ] U10 INSUFFICIENT EVIDENCE explains what was missing
+- [x] U1 Sign up, log in, save a profile that changes later recommendations *(saving bumps the profile version, which misses the verdict cache; goal weights and hours come from the profile: tests show the same idea GO for a course project and PIVOT for a startup, and NO-GO with fewer hours)*
+- [x] U2 Discover: ranked ideas, each with a verdict and short reason
+- [x] U3 Watch the agents work live (agent, tool calls, spend)
+- [x] U4 Approve or decline an expensive deep search (cost stated, waits)
+- [x] U5 Validate own idea; only result-changing clarifying questions *(M9 `POST /clarify`, plain rules: stack, kind of user data, own model on a laptop, asked only when the idea text leaves it out and never what the profile holds; a test shows every answer changes a computed feature of the dimensions it names; the UI asks before a new idea is validated, answers are optional and stored in the idea text)*
+- [x] U6 Verdict card: verdict, gates, six scores with evidence links, weights, confidence, stability
+- [x] U7 "What would make this GO?" with version 2 computed by the engine
+- [x] U8 Challenge a claim: critic defends or removes it
+- [x] U9 History, versions, compare two ideas on all six dimensions
+- [x] U10 INSUFFICIENT EVIDENCE explains what was missing
 
 ## Phase 4: Fine-tuning (M10, M10t)
 
-- [ ] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels
-- [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training
-- [ ] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo
-- [ ] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready`
-- [ ] Output validated; retry once, then fall back to the hosted model (Groq) and log it
-- [ ] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost)
-- [ ] One case where fine-tuning did not help, explained
+- [x] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels *(511 rows after review: train 403, val 48, test 60; every dimension and score level 0-5; `finetune/data/`)*
+- [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training *(60 test rows checked and marked in `review.json` by an AI second pass, 8 fixed and 36 dropped; split by idea; retrieval labelled cards excluded. Needs a human confirmation of the 60 rows before ticking)*
+- [x] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo *(QLoRA, Qwen2.5-1.5B-Instruct, Kaggle T4; `finetune/train_settings.json`: rank 16, lr 2e-4, 3 epochs, val loss 0.570 / 0.535 / 0.531)*
+- [x] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready` *(model pod: llama.cpp + `/score`, `/health`, `/ready`; deployed and Ready in the CI kind cluster, run 47521901398)*
+- [x] Output validated; retry once, then fall back to the hosted model (Groq) and log it *(M10 role answers 502 after one retry; M9 falls back, counts `scorer_model_fallbacks_total` and logs; tests in `services/scorers/tests`)*
+- [x] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost) *(`finetune/results/comparison.md`, ADR 0013; base and fine-tuned on all 60 rows, the three models on the same rows the Groq free quota allowed)*
+- [x] One case where fine-tuning did not help, explained *(risk dimension, ADR 0013)*
 
 ## Phase 5: AgenticOps and tuning
 
-- [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
-- [ ] Prompt and rubric registry; every verdict records versions
-- [ ] Replay command re-runs a stored run with recorded tool results
-- [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins
-- [ ] Drift report after each ingestion (freshness, coverage, verdict distribution)
-- [ ] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections
-- [ ] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page
-- [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members
-- [ ] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap
+- [x] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator: tokens, pages, steps and cost with an approval stop; tool layer: M3 sends the run id to M4, which passes it to M5 as `X-Run-Id`; M5 holds each run to `run_budget` in `config/tools.yaml` (60 network requests, 40 MB; cache answers free) and answers 429 with a one-hour Retry-After, `GET /budget/{run}` shows the use; tests in M5, M4 and M3)*
+- [x] Prompt and rubric registry; every verdict records versions *(`rubrics/` with set version `r1`, mounted as a ConfigMap; every verdict stores engine, rubrics and weights versions, which are also in the cache key)*
+- [x] Replay command re-runs a stored run with recorded tool results *(`python -m orchestrator_service.replay <run>`: the recorded M11 request goes to M11 again; tests on the real M11)*
+- [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
+- [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
+- [x] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections *(M13 `GET /dashboard` and `/dashboard.html`)*
+- [x] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page *(scorers and generator: invalid JSON twice; runner and scorers: timeouts; scouts: nothing found; tools: recorded HN/YC responses with an injected instruction removed)*
+- [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members *(28 cases in `eval/verdict/cases.json`; expected verdicts drafted by AI, waiting for both members to confirm them)*
+- [x] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap *(`eval/verdict/results.md`: 2 false GOs with w1, none with w2 = floor 2.0, min confidence 0.6, in `config/verdict.yaml`; a unit test keeps it)*
 
 ## Phase 6: Platform (M14)
 
@@ -165,51 +165,51 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ### Jenkins (after merge and nightly)
 - [x] Checkout, build and tag by commit SHA, push to registry *(local `registry:3` on localhost:5001)*
 - [x] Deploy to the test cluster, smoke test; a failure stops the pipeline *(`scripts/k8s_smoke.sh`)*
-- [ ] Nightly full evaluation compared with the stored baseline
+- [ ] Nightly full evaluation compared with the stored baseline *(stage `Nightly evaluation` on timer `H 2 * * *`, Jenkinsfile validated by the Jenkins linter; first nightly run pending)*
 - [x] SCM polling (webhooks cannot reach a laptop) *(every 5 min; run #3 was started by an SCM change)*
 
 ### Docker
-- [ ] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned
+- [x] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned *(15 images; Trivy scan per image in CI)*
 
 ### Kubernetes
-- [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load)*
-- [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
+- [x] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all deployed, rolled out and smoke-tested in the CI kind cluster on every PR, M10 included)*
+- [x] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout/kb-ingest/analyst CronJobs and the evaluation Job deployed in the CI cluster; the Job passes the retrieval gate there)*
+- [x] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password) *(`verdict-rules`, `app-config` budgets, `rubrics`; Secret `app-secrets` from `scripts/k8s_secrets.sh`)*
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
-- [ ] Ingress as the single entry point
+- [x] Ingress as the single entry point *(ingress-nginx in the CI cluster: page, API, 401 without a token, other hosts 404)*
 - [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
 
 ### Git workflow
-- [ ] One issue per task, linked to its pull request
+- [x] One issue per task, linked to its pull request *(#20-#43, recorded on 2026-12-05 after the work and linked to the PR that delivered it; #37-#43 close when #11 merges)*
 - [x] Conventional commits
 - [ ] Both members author and review pull requests
-- [ ] One merge conflict created on purpose and resolved in a pull request (screenshot)
+- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; screenshot still to take)*
 
 ## Submission
 
 ### Report (PDF, at most 10 pages without screenshots)
-- [ ] Summary and changes from the given architecture
-- [ ] Modules and architecture figure
-- [ ] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example
-- [ ] Knowledge base: sources, card counts, retrieval results
-- [ ] Fine-tuning: data, settings, comparison table, case where it did not help
-- [ ] AgenticOps results
-- [ ] Platform: pipeline, Kubernetes design, how requests and limits were measured
-- [ ] Known limits and next steps
+- [x] Summary and changes from the given architecture *(docs/report/report.pdf)*
+- [x] Modules and architecture figure
+- [x] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example
+- [x] Knowledge base: sources, card counts, retrieval results
+- [x] Fine-tuning: data, settings, comparison table, case where it did not help
+- [x] AgenticOps results
+- [x] Platform: pipeline, Kubernetes design, how requests and limits were measured
+- [x] Known limits and next steps
 
 ### Screenshots (one-line captions)
 - [ ] Protected `main` and a pull request with required checks
-- [ ] The merge-conflict pull request
-- [ ] A green and a failing GitHub Actions run
+- [x] The merge-conflict pull request *(`docs/screenshots/03`, `04`)*
+- [x] A green and a failing GitHub Actions run *(`docs/screenshots/05`, `06`)*
 - [ ] A green and a failing Jenkins run
 - [ ] All pods running
 - [ ] A rollout and a rollback
 - [ ] The NetworkPolicy test
-- [ ] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE
-- [ ] A trace, the dashboard and a drift report
-- [ ] Retrieval result and fine-tuning comparison
+- [x] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE *(`docs/screenshots/21`-`35`)*
+- [x] A trace, the dashboard and a drift report *(`docs/screenshots/22-…-5-trace`, `27`, `28`)*
+- [x] Retrieval result and fine-tuning comparison *(`docs/screenshots/09`, `10`)*
 
 ### Documents
 - [ ] AI-usage log complete (the "what we changed / why" columns are filled in by us)

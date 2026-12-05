@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "description": "A niche where demand is high and supply is low, with the evidence that shows it.\nFeeds the idea generator (M8) and the scorers (M9).",
+  "properties": {
+    "niche_id": {
+      "pattern": "^niche_[a-f0-9]{8}$",
+      "title": "Niche Id",
+      "type": "string"
+    },
+    "niche_name": {
+      "title": "Niche Name",
+      "type": "string"
+    },
+    "rank": {
+      "minimum": 1,
+      "title": "Rank",
+      "type": "integer"
+    },
+    "score": {
+      "description": "Demand + growth minus supply, as percentile ranks",
+      "title": "Score",
+      "type": "number"
+    },
+    "demand": {
+      "description": "Attention per product, percentile rank",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Demand",
+      "type": "number"
+    },
+    "supply": {
+      "description": "Products in the niche, last 24 months",
+      "minimum": 0,
+      "title": "Supply",
+      "type": "integer"
+    },
+    "growth": {
+      "title": "Growth",
+      "type": "number"
+    },
+    "evidence_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "niche_id",
+    "niche_name",
+    "rank",
+    "score",
+    "demand",
+    "supply",
+    "growth",
+    "evidence_ids",
+    "reason"
+  ],
+  "title": "NicheGap",
+  "type": "object"
+}
