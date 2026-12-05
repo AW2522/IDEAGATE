@@ -194,7 +194,7 @@ class TestThresholds:
     def test_score_exactly_at_floor_is_not_a_breach(
         self, make_request: MakeRequest, config: VerdictConfig
     ) -> None:
-        v = evaluate(make_request(values=uniform(4.5, risk=1.5)), config)
+        v = evaluate(make_request(values=uniform(4.5, risk=config.thresholds.floor)), config)
         assert v.verdict is VerdictLabel.GO
 
     def test_floor_does_not_apply_to_learning(
@@ -219,11 +219,13 @@ class TestThresholds:
     def test_low_confidence_abstains(
         self, make_request: MakeRequest, config: VerdictConfig
     ) -> None:
-        low = dict.fromkeys(WORKED_EXAMPLE, 0.3)  # 0.7*0.3 + 0.3*1 = 0.51 -> passes
+        # overall = 0.7 x mean confidence + 0.3 (5 sources): just above and just below the minimum
+        edge = (config.min_confidence - 0.3) / 0.7
+        low = dict.fromkeys(WORKED_EXAMPLE, edge + 0.01)
         assert evaluate(make_request(confidences=low), config).verdict is not (
             VerdictLabel.INSUFFICIENT_EVIDENCE
         )
-        lower = dict.fromkeys(WORKED_EXAMPLE, 0.25)  # 0.175 + 0.3 = 0.475 -> abstain
+        lower = dict.fromkeys(WORKED_EXAMPLE, edge - 0.05)
         v = evaluate(make_request(confidences=lower), config)
         assert v.verdict is VerdictLabel.INSUFFICIENT_EVIDENCE
         assert any("abstains" in r for r in v.gate_reasons)

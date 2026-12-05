@@ -78,7 +78,7 @@ latency, retries and errors. If the planned usage would exceed the run budget, t
 # 3. Verdict design
 
 The verdict engine (M11) is the only place a verdict is made. It is pure code with its rules in
-`config/verdict.yaml` (a ConfigMap), version `w1`.
+`config/verdict.yaml` (a ConfigMap), version `w2` (the brief's starting values `w1`, tuned below).
 
 **Gates**, checked in order; the first failure decides:
 
@@ -100,10 +100,11 @@ feasibility, risk, learning) are weighted by the student's goal and scaled to 0�
 | portfolio | 15 | 15 | 15 | 25 | 10 | 20 |
 | course project | 10 | 10 | 15 | 35 | 10 | 20 |
 
-**Thresholds:** GO at 70 or more with no dimension below the floor of 1.5 (learning excluded),
+**Thresholds:** GO at 70 or more with no dimension below the floor (learning excluded),
 NO-GO below 50, PIVOT in between (a GO score with a dimension below the floor is a PIVOT).
-The overall confidence combines the scorers' confidences with the number of independent sources;
-below 0.5 the engine abstains with INSUFFICIENT_EVIDENCE instead of guessing.
+The overall confidence is 0.7 × the mean scorer confidence + 0.3 × min(1, sources / 5); below
+the minimum the engine abstains with INSUFFICIENT_EVIDENCE instead of guessing. Floor and minimum
+confidence were 1.5 and 0.5 (the brief's starting values) and are **2.0 and 0.6** after tuning.
 
 **Challenges** (U7): an objection that M12 accepts lowers its dimension by 0.5 (at most 1.0 per
 dimension) and the confidence by 0.1. **Sensitivity:** each weight is moved up and down by 20%
@@ -127,9 +128,28 @@ no score below 1.5, so the verdict is **GO**. Sensitivity: with the feasibility 
 card names that flip. What-if version 2 with competition raised to 3.0 scores **73.5**, a
 **stable GO**, which is the first suggestion under "what would make this GO".
 
-**Tuning.** The labelled set for tuning (clear GO, clear NO-GO, borderline, thin evidence) and the
-confusion matrices before and after tuning are not done (Section 9); the thresholds are the brief's
-starting values.
+**Tuning** (Project Guide 10; `eval/verdict/`). A labelled set of 28 cases (6 clear GO, 7 clear
+NO-GO, 9 borderline, 6 thin evidence) gives, for each idea, the inputs M11 receives (six scores,
+evidence counts, effort, the student's profile) and the verdict a careful reviewer expects, with
+the reason. `eval/verdict/evaluate.py --tune` runs the real engine on every case and searches
+T_go, T_no, the floor and the minimum confidence (weights stay the brief's), preferring the fewest
+**false GOs** (the costly mistake), then the fewest errors, then the smallest change.
+
+| expected (rows) / predicted, w1 → w2 | GO | PIVOT | NO-GO | INSUFF. |
+|---|---|---|---|---|
+| **GO** (8) | 8 → 8 | 0 | 0 | 0 |
+| **PIVOT** (7) | **1 → 0** | 6 → 7 | 0 | 0 |
+| **NO-GO** (7) | 0 | 0 | 7 → 7 | 0 |
+| **INSUFFICIENT_EVIDENCE** (6) | **1 → 0** | 0 | 0 | 5 → 6 |
+
+Before: 26 of 28 right and **2 false GOs**: a note-taking app with weak demand (1.6) and a crowded
+market, carried to 70.6 by feasibility and learning, passed the 1.5 floor; and a lost-and-found
+board with barely confident scores (overall 0.57) was decided instead of abstaining. Raising the
+floor to 2.0 and the minimum confidence to 0.6 fixes both without changing any other case: 28 of
+28, **no false GO**. These final values are in the ConfigMap (`w2`; the version is part of the
+verdict cache key, so no old verdict is served), and a unit test fails if a later rule change
+brings a false GO back. Limits: the set is small, its expected verdicts were drafted by AI and must
+be confirmed by both members, and the values were chosen on the same set (no held-out cases).
 
 # 4. Knowledge base
 
@@ -221,7 +241,7 @@ most scores take 35–44 s and fall back; on a faster node M10 answers within th
 * **Budgets and approval.** Each run has limits on tokens, steps, pages and cost; before a step M3
   compares the planned usage with what is left and, if it would go over, pauses and asks the
   student. M5 enforces its own per-source rate limits.
-* **Registry and versions.** Rubrics (`r1`), verdict weights (`w1`) and the engine version are
+* **Registry and versions.** Rubrics (`r1`), verdict rules (`w2`) and the engine version are
   stored in every verdict and in the cache key; stub output is labelled `stub-r0`.
 * **Replay.** The verdict step records the exact request it sent to M11, which holds every agent
   result. `python -m orchestrator_service.replay <run id>` sends it to M11 again and compares the
@@ -288,9 +308,8 @@ turned off (504 MB for the kb API, about 530 MB peak while ingesting); and the m
 
 # 8. Known limits and next steps
 
-* **Verdict tuning** is not done: the labelled verdict set (clear GO, clear NO-GO, borderline,
-  thin evidence) and the confusion matrices before and after tuning remain to do; the thresholds
-  are the brief's starting values.
+* **Verdict tuning** rests on 28 cases whose expected verdicts were drafted by AI and must be
+  confirmed by both members; more cases and a held-out part would make the tuned values safer.
 * **Labels drafted by models.** The fine-tuning labels and the retrieval relevance labels were
   drafted by models and reviewed by an AI second pass; a full human check is still needed before
   the numbers are final.
@@ -301,7 +320,7 @@ turned off (504 MB for the kb API, about 530 MB peak while ingesting); and the m
   their traces stay in M13.
 * **The free model tier** limits how much the system can run per day (8,000 tokens per minute,
   200,000 per day per model), which made Discover slow and the hosted evaluation partial.
-* **Next steps:** the verdict labelled set and tuning, a paid or larger model for the hosted
+* **Next steps:** more labelled verdict cases with a held-out part, a paid or larger model for the hosted
   role, a GPU node for M10, and replacing the retired ingress-nginx with the Gateway API.
 
 # Appendix: contribution table

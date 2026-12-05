@@ -149,8 +149,8 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
 - [x] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections *(M13 `GET /dashboard` and `/dashboard.html`)*
 - [x] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page *(scorers and generator: invalid JSON twice; runner and scorers: timeouts; scouts: nothing found; tools: recorded HN/YC responses with an injected instruction removed)*
-- [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members
-- [ ] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap
+- [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members *(28 cases in `eval/verdict/cases.json`; expected verdicts drafted by AI, waiting for both members to confirm them)*
+- [x] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap *(`eval/verdict/results.md`: 2 false GOs with w1, none with w2 = floor 2.0, min confidence 0.6, in `config/verdict.yaml`; a unit test keeps it)*
 
 ## Phase 6: Platform (M14)
 
@@ -192,7 +192,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ### Report (PDF, at most 10 pages without screenshots)
 - [x] Summary and changes from the given architecture *(docs/report/report.pdf)*
 - [x] Modules and architecture figure
-- [ ] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example *(in the report except the tuning matrices, which wait for the labelled verdict set)*
+- [x] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example
 - [x] Knowledge base: sources, card counts, retrieval results
 - [x] Fine-tuning: data, settings, comparison table, case where it did not help
 - [x] AgenticOps results
