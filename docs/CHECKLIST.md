@@ -17,7 +17,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] `docker-compose.yml` for local development (Postgres + pgvector, Redis, services)
 - [x] GitHub Actions workflow on every pull request *(main)*
 - [x] `main` protected by a ruleset: pull requests only, 1 approval, required checks, no bypass, no force-push or deletion
-- [ ] Jehangir added as collaborator: invited as `jehangirahmed871-create`, waiting for him to accept
+- [x] Jehangir added as collaborator (`jehangirahmed871-create`, accepted; he reviewed and approved 16 pull requests)
 - [x] Laptop setup: Docker data, minikube, temp, pip/npm/Hugging Face caches on `D:`; WSL capped at 4 GB RAM
 - [ ] Both members can run `pytest` and `docker compose up` from the README
 
@@ -143,7 +143,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ## Phase 5: AgenticOps and tuning
 
 - [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
-- [ ] Prompt and rubric registry; every verdict records versions
+- [x] Prompt and rubric registry; every verdict records versions *(`rubrics/` with set version `r1`, mounted as a ConfigMap; every verdict stores engine, rubrics and weights versions, which are also in the cache key)*
 - [x] Replay command re-runs a stored run with recorded tool results *(`python -m orchestrator_service.replay <run>`: the recorded M11 request goes to M11 again; tests on the real M11)*
 - [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
 - [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
@@ -169,12 +169,12 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] SCM polling (webhooks cannot reach a laptop) *(every 5 min; run #3 was started by an SCM change)*
 
 ### Docker
-- [ ] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned
+- [x] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned *(15 images; Trivy scan per image in CI)*
 
 ### Kubernetes
 - [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all except M10 deployed and smoke-tested on every PR in the CI kind cluster, `.github/workflows/k8s-e2e.yml`, ADR 0014; M10 waits for the trained model)*
 - [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load; the evaluation Job runs in the CI kind cluster)*
-- [ ] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password)
+- [x] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password) *(`verdict-rules`, `app-config` budgets, `rubrics`; Secret `app-secrets` from `scripts/k8s_secrets.sh`)*
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*

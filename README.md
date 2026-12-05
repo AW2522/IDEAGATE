@@ -94,11 +94,32 @@ A run is started through the gateway and continues in the background
 | `POST /runs/{id}/whatif`, `POST /runs/{id}/challenge` | re-run only the verdict (or critic + verdict) of a finished Validate run |
 | `GET /runs/{id}/trace` | every step of the run from M13 (agent, tool, tokens, cost, latency, retries, errors) |
 
-Discover uses the real scouts (M4) when `SCOUTS_URL` is set (compose and k8s). The other
-agents (M6-M12) are deterministic **stubs** until they are built; their output is marked
-`model: stub@v0`, `rubrics: stub-r0`. The per-run budget comes from `RUN_MAX_*` in
-`k8s/app-config.yaml`; a request may lower it (`"budget": {"max_tokens": 500}`) to see the
-approval stop.
+Every agent is real when its service URL is set (compose and k8s set them all); without one,
+M3 uses a deterministic **stub** whose output is marked `model: stub@v0`, `rubrics: stub-r0`
+(the tests use them). The per-run budget comes from `RUN_MAX_*` in `k8s/app-config.yaml`; a
+request may lower it (`"budget": {"max_tokens": 500}`) to see the approval stop.
+
+## AgenticOps (M13): dashboard, replay, drift
+
+```bash
+# Dashboard: cost per verdict, latency per agent, cache hit rate, retries and model fallbacks,
+# approvals, blocked injections (internal; JSON or a plain page)
+kubectl --context ideagate -n idea-validator port-forward svc/traces 8013:8000
+#   http://localhost:8013/dashboard.html      http://localhost:8013/dashboard?limit=500
+
+# Replay: re-run a stored run's decision from its recorded agent results (no model calls);
+# exit 0 = same verdict, 1 = differences listed, 2 = nothing recorded (a cache hit)
+kubectl --context ideagate -n idea-validator exec deploy/orchestrator -- \
+  python -m orchestrator_service.replay run_0123456789ab
+
+# Drift: printed after every ingestion (kb-ingest CronJob logs) and served by the kb service
+kubectl --context ideagate -n idea-validator port-forward svc/kb 8006:8000
+#   http://localhost:8006/drift
+```
+
+The drift report compares the last 30 days with the 30 before: source freshness against each
+CronJob's schedule, new items per source, niche coverage, and the share of each verdict. Every
+finding is a plain-language alert (`"github: 4 new items, down from 31"`).
 
 ## Sources: tool layer (M5) and scouts (M4)
 
@@ -268,6 +289,20 @@ compose, minikube and Jenkins one at a time. Python services have a `startupProb
 start on a busy node is not mistaken for a crash, and the gateway's autoscaler ignores
 start-up CPU bursts (it scales up only after a minute of high CPU).
 
+**Ingress** ([k8s/ingress.yaml](k8s/ingress.yaml)) is the single entry point: `ideagate.local`
+goes to the UI's nginx, which proxies `/api/*` to the gateway; a NetworkPolicy lets only the
+ingress controller reach the UI pods. On minikube:
+
+```bash
+minikube -p ideagate addons enable ingress
+minikube -p ideagate tunnel          # keep it open; then map ideagate.local to 127.0.0.1 in
+                                     # C:\Windows\System32\drivers\etc\hosts (needs admin)
+curl -H "Host: ideagate.local" http://127.0.0.1/api/health
+```
+
+The CI cluster installs the same controller and checks the page, the API, the 401 without a
+token and that other host names reach nothing (`.github/workflows/k8s-e2e.yml`).
+
 Useful checks:
 
 ```bash
@@ -302,7 +337,13 @@ docker compose -f ci/jenkins/docker-compose.yml stop   # frees the RAM when not 
 
 The smoke test can also be run by hand against the cluster: `bash scripts/k8s_smoke.sh`.
 
-Full start-up instructions for the whole system are added as the modules are built.
+## Report
+
+The project report is [docs/report/report.pdf](docs/report/report.pdf) (source
+`docs/report/report.md`; rebuild with `python docs/report/build_pdf.py` after
+`pip install markdown==3.7`). Decisions are in [docs/decisions/](docs/decisions/), the
+requirement checklist in [docs/CHECKLIST.md](docs/CHECKLIST.md) and the AI-usage log in
+[docs/ai-usage-log.md](docs/ai-usage-log.md).
 
 ## Team
 
