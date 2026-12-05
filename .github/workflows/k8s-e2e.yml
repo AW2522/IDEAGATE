@@ -22,6 +22,11 @@ jobs:
   k8s-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        # Named explicitly so steps run with -o pipefail: a step that pipes a script into
+        # `tee` still fails when the script fails.
+        shell: bash
     env:
       KUBE_CONTEXT: kind-ideagate
       TAG: ${{ github.sha }}
@@ -67,10 +72,37 @@ jobs:
       - name: Deploy (manifests pinned to this commit's images)
         run: SKIP_BUILD=1 bash scripts/k8s_deploy.sh
 
+      - name: All pods running
+        run: |
+          kubectl --context "$KUBE_CONTEXT" -n idea-validator get pods -o wide | tee pods.txt
+          {
+            echo '### All pods running'
+            echo '```'
+            cat pods.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: End-to-end smoke tests through the UI, verdict engine and NetworkPolicy
         env:
           SMOKE_SKIP_DISCOVER: "1"
-        run: bash scripts/k8s_smoke.sh
+        run: |
+          bash scripts/k8s_smoke.sh 2>&1 | tee smoke.txt
+          {
+            echo '### Smoke tests and NetworkPolicy test'
+            echo '```'
+            cat smoke.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rollout and rollback (verdict engine)
+        run: |
+          bash scripts/k8s_rollout_check.sh 2>&1 | tee rollout.txt
+          {
+            echo '### Rollout and rollback'
+            echo '```'
+            cat rollout.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Ingress is the single entry point (ingress-nginx, as minikube's addon)
         run: |

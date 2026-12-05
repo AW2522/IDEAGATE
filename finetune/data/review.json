@@ -1,55 +1,55 @@
 {
  "card_80fb8f49e81d16c1:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_80fb8f49e81d16c1:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_80fb8f49e81d16c1:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_80fb8f49e81d16c1:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_80fb8f49e81d16c1:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7042630bbbe44c8a:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_80fb8f49e81d16c1:learning": {
   "status": "fixed",
@@ -57,7 +57,7 @@
   "confidence": 0.7,
   "reason": "Training a forecasting model adds machine learning, a valuable new skill for a Python/SQL team's course project; the evidence shows the kind of models involved (card_f81dc3dbc71588f2#c1).",
   "note": "teacher trusted new_skills=0, but the keyword list missed 'AI model'; ML is new for this team",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:demand_pain": {
   "status": "fixed",
@@ -65,14 +65,14 @@
   "confidence": 0.6,
   "reason": "One YC card states that pests and pathogens cost growers heavily (card_2ebc9d7e4bc3b412#c1); the pain is real but shown by few sources on one platform.",
   "note": "label 0 means no evidence, yet it cites evidence of the problem",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:differentiation": {
   "status": "fixed",
   "score": 4.0,
   "confidence": 0.7,
   "note": "Ohmic Biosciences partly shares the disease-resistance job: anchor 4, not 5",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:feasibility": {
   "status": "fixed",
@@ -84,43 +84,43 @@
   ],
   "reason": "Engineering crops with CRISPR needs wet labs and regulated biotech work, which two students with web skills and a laptop cannot do (card_2ebc9d7e4bc3b412#c1).",
   "note": "feasibility does not need market evidence to be judged; anchor 0 (regulated work)",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_1fdacaf6ac376fca:learning": {
   "status": "fixed",
@@ -128,7 +128,7 @@
   "confidence": 0.6,
   "reason": "AI for crop design would teach the team new machine learning and biology skills (card_2ebc9d7e4bc3b412#c1), though only a small software part is realistic for them.",
   "note": "teacher reasoned 'unrelated to the stack, so little to learn', which is backwards",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_699f423280d541e8:competition": {
   "status": "fixed",
@@ -136,7 +136,7 @@
   "confidence": 0.85,
   "reason": "OfOne, a funded product, already automates drive-thru order taking with voice AI for the same restaurants (card_b375de102f270cdc#c1), and Certus AI covers restaurant phone orders (card_7e752b594c937fe3#c1).",
   "note": "a funded product doing exactly this job for the same user is anchor 1",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:feasibility": {
   "status": "fixed",
@@ -144,317 +144,317 @@
   "confidence": 0.7,
   "reason": "A regulated investment marketplace with analytics needs far more than one developer's 48 hours, as the full platforms in the evidence show (card_e8a68921d87c94e0#c1).",
   "note": "48 solo hours for a regulated marketplace is anchor 2 (more hours than they have), not 3",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_82cbe5c2ac185469:learning": {
   "status": "fixed",
   "score": 2.0,
   "confidence": 0.7,
   "note": "'repeats known tech' is anchor 2 in the rubric; 1 is for little to learn or a goal mismatch",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: an HN discussion post about abandoned side projects",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:competition": {
   "status": "dropped",
   "note": "not a product idea",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:differentiation": {
   "status": "dropped",
   "note": "not a product idea",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:feasibility": {
   "status": "dropped",
   "note": "not a product idea",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:risk": {
   "status": "dropped",
   "note": "not a product idea",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_8c1ad5264ca77355:learning": {
   "status": "dropped",
   "note": "not a product idea",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:competition": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:differentiation": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:feasibility": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:risk": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7b008ae9e64ce2e7:learning": {
   "status": "dropped",
   "note": "not a product idea: a news headline",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:competition": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:differentiation": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:feasibility": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:risk": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_a6c4ab073ee3d4be:learning": {
   "status": "dropped",
   "note": "not a product idea: a court news story",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:competition": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:differentiation": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:feasibility": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:risk": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_ff073b8314bd4e83:learning": {
   "status": "dropped",
   "note": "not a product idea: a news story about schools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:competition": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:differentiation": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:feasibility": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:risk": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_dd51064460ba125e:learning": {
   "status": "dropped",
   "note": "not a product idea: an Ask HN question",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:demand_pain": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:competition": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:differentiation": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:feasibility": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:risk": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_873feb95ee0e72e6:learning": {
   "status": "dropped",
   "note": "not a product idea: a list of other tools",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_64ec8980ae704a8e:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_c7ae501731035dfd:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_9144efcb386e9e45:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:demand_pain": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:competition": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_32148d479b1ab15d:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:differentiation": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:feasibility": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:risk": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:learning": {
   "status": "ok",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:demand_pain": {
   "status": "fixed",
   "reason": "A Google spec for DESIGN.md files (card_638c3da525c7527f#c1) and teams writing design files for agents (card_87551a537765a758#c3) show interest in giving agents design context, but no source complains directly about missing brand design files.",
   "note": "reason cited a mistyped id (card_514ef15f54dc5e9)",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  },
  "card_7c6faba2190e0306:competition": {
   "status": "fixed",
   "reason": "The DESIGN.md format is already defined by Google (card_638c3da525c7527f#c1) and YC-backed Proto targets the same users (card_514ef4ea097522f0#c1); a curated collection of brand files is a narrower job they do not cover directly.",
   "note": "reason cited a mistyped id (card_514ef15f54dc5e9)",
-  "by": "claude-review (AI second pass; human confirmation pending)"
+  "by": "Muhammad Abdul Wadood and Jehangir Ahmed (human check)"
  }
 }

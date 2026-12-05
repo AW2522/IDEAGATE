@@ -329,7 +329,7 @@ turned off (504 MB for the kb API, about 530 MB peak while ingesting); and the m
 
 | Member | Contribution (matches the git history and the pull-request reviews) | Signature |
 |---|---|---|
-| Muhammad Abdul Wadood (AW2522) | Requirements, architecture and design decisions; implementation of all modules, CI/CD and Kubernetes (commits on every pull request, written with AI assistance as recorded in `docs/ai-usage-log.md`) | |
-| Jehangir Ahmed (jehangirahmed871-create) | Code review and approval of pull requests #1–#6, #8–#10 and #12–#17 | |
+| Muhammad Abdul Wadood (AW2522) | Requirements, architecture and design decisions; implementation of all modules, CI/CD and Kubernetes (commits on every pull request, written with AI assistance as recorded in `docs/ai-usage-log.md`) | Abdulwadood |
+| Jehangir Ahmed (jehangirahmed871-create) | Code review and approval of pull requests #1–#6, #8–#10 and #12–#17 | Jehangir |
 
 AI assistance is recorded per pull request in `docs/ai-usage-log.md`.

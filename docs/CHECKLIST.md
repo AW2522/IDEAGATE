@@ -19,7 +19,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] `main` protected by a ruleset: pull requests only, 1 approval, required checks, no bypass, no force-push or deletion
 - [x] Jehangir added as collaborator (`jehangirahmed871-create`, accepted; he reviewed and approved 16 pull requests)
 - [x] Laptop setup: Docker data, minikube, temp, pip/npm/Hugging Face caches on `D:`; WSL capped at 4 GB RAM
-- [ ] Both members can run `pytest` and `docker compose up` from the README
+- [ ] Both members can run `pytest` and `docker compose up` from the README *(checked by Muhammad Abdul Wadood on a fresh clone on 2026-12-05; Jehangir has no local copy of the project, so not checked by him)*
 
 ## Phase 1: Walking skeleton (thin end-to-end, then Kubernetes early)
 
@@ -133,7 +133,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ## Phase 4: Fine-tuning (M10, M10t)
 
 - [x] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels *(511 rows after review: train 403, val 48, test 60; every dimension and score level 0-5; `finetune/data/`)*
-- [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training *(60 test rows checked and marked in `review.json` by an AI second pass, 8 fixed and 36 dropped; split by idea; retrieval labelled cards excluded. Needs a human confirmation of the 60 rows before ticking)*
+- [x] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training *(60 test rows: AI second pass in `review.json` (8 fixed, 36 dropped), then checked by both members with the sheet `docs/review/finetune-test-labels.md` and recorded with `scripts/review_sheets.py --confirm` on 2026-12-06; split by idea; retrieval labelled cards excluded)*
 - [x] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo *(QLoRA, Qwen2.5-1.5B-Instruct, Kaggle T4; `finetune/train_settings.json`: rank 16, lr 2e-4, 3 epochs, val loss 0.570 / 0.535 / 0.531)*
 - [x] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready` *(model pod: llama.cpp + `/score`, `/health`, `/ready`; deployed and Ready in the CI kind cluster, run 47521901398)*
 - [x] Output validated; retry once, then fall back to the hosted model (Groq) and log it *(M10 role answers 502 after one retry; M9 falls back, counts `scorer_model_fallbacks_total` and logs; tests in `services/scorers/tests`)*
@@ -149,7 +149,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
 - [x] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections *(M13 `GET /dashboard` and `/dashboard.html`)*
 - [x] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page *(scorers and generator: invalid JSON twice; runner and scorers: timeouts; scouts: nothing found; tools: recorded HN/YC responses with an injected instruction removed)*
-- [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members *(28 cases in `eval/verdict/cases.json`; expected verdicts drafted by AI, waiting for both members to confirm them)*
+- [x] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members *(28 cases in `eval/verdict/cases.json`; expected verdicts drafted by AI, checked by both members with `docs/review/verdict-cases.md`, `reviewed_by` set on 2026-12-06)*
 - [x] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap *(`eval/verdict/results.md`: 2 false GOs with w1, none with w2 = floor 2.0, min confidence 0.6, in `config/verdict.yaml`; a unit test keeps it)*
 
 ## Phase 6: Platform (M14)
@@ -179,13 +179,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
 - [x] Ingress as the single entry point *(ingress-nginx in the CI cluster: page, API, 401 without a token, other hosts 404)*
-- [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
+- [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(`scripts/k8s_rollout_check.sh` in the k8s e2e job; `docs/screenshots/47`)*
 
 ### Git workflow
 - [x] One issue per task, linked to its pull request *(#20-#43, recorded on 2026-12-05 after the work and linked to the PR that delivered it; #37-#43 close when #11 merges)*
 - [x] Conventional commits
 - [ ] Both members author and review pull requests
-- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; screenshot still to take)*
+- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; `docs/screenshots/03`, `04`)*
 
 ## Submission
 
@@ -200,19 +200,19 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Known limits and next steps
 
 ### Screenshots (one-line captions)
-- [ ] Protected `main` and a pull request with required checks
+- [x] Protected `main` and a pull request with required checks *(`docs/screenshots/01`, `02`, `13`)*
 - [x] The merge-conflict pull request *(`docs/screenshots/03`, `04`)*
 - [x] A green and a failing GitHub Actions run *(`docs/screenshots/05`, `06`)*
-- [ ] A green and a failing Jenkins run
-- [ ] All pods running
-- [ ] A rollout and a rollback
-- [ ] The NetworkPolicy test
+- [x] A green and a failing Jenkins run *(`docs/screenshots/40`-`44`)*
+- [x] All pods running *(`docs/screenshots/45`, k8s e2e job on the GitHub runner)*
+- [x] A rollout and a rollback *(`docs/screenshots/47`, `scripts/k8s_rollout_check.sh`)*
+- [x] The NetworkPolicy test *(`docs/screenshots/46`)*
 - [x] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE *(`docs/screenshots/21`-`35`)*
 - [x] A trace, the dashboard and a drift report *(`docs/screenshots/22-…-5-trace`, `27`, `28`)*
 - [x] Retrieval result and fine-tuning comparison *(`docs/screenshots/09`, `10`)*
 
 ### Documents
-- [ ] AI-usage log complete (the "what we changed / why" columns are filled in by us)
+- [x] AI-usage log complete (the "what we changed / why" columns are filled in by us) *(one row per pull request; the members confirmed the entries on 2026-12-06)*
 - [x] At least 3 design decision records (0001 pgvector, 0002 verdict rules, 0003 cache keys)
-- [ ] Contribution table signed by both members, matching the git history
-- [ ] README lets a new person start the whole system
+- [x] Contribution table signed by both members, matching the git history *(report appendix, signed 2026-12-06)*
+- [x] README lets a new person start the whole system *(checked on 2026-12-05: fresh clone, `pip install -r requirements-dev.txt`, `pytest libs services` passed; `docker compose up -d` started all 15 containers; the browser-path smoke test passed every step up to Discover (register, profile, idea, Validate with budget approval, verdict, trace) and the verdict smoke test passed; Discover on the laptop with the free Groq tier was still generating after 30 minutes)*

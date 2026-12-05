@@ -18,6 +18,7 @@ end-to-end test user, showing verdicts saved by earlier runs.
 | `10-retrieval-results.png` | Retrieval evaluation and quality gate (`eval/retrieval/README.md`) |
 | `11-verdict-tuning-results.png` | Verdict labelled set: confusion matrix before and after tuning (`eval/verdict/results.md`) |
 | `12-pull-requests.png` | All pull requests of the project |
+| `13-main-ruleset.png` | The ruleset protecting `main` (GitHub API output): pull requests only, 1 approval, stale approvals dismissed, required checks, no bypass, no force-push or deletion |
 | `20-ui-login.png` | Sign in |
 | `21-ui-profile.png` | Profile: skills, hours, team, compute and goal (U1) |
 | `22-ui-verdict-card-1-overview.png` | Verdict card (U6): verdict, gates, weighted dimensions, confidence, stability |
@@ -41,6 +42,24 @@ end-to-end test user, showing verdicts saved by earlier runs.
 
 Screenshots 29-35 are live runs with the hosted model (Groq `openai/gpt-oss-20b`).
 
-Not here yet (need a running cluster or Jenkins): Jenkins green and failing runs; all pods running,
-rollout and rollback, and the NetworkPolicy test on minikube (the same checks run in the green
-k8s e2e job above); the `main` ruleset page (visible to the owner only).
+Terminal and Jenkins evidence (40-47), taken the same evening:
+
+| File | Caption |
+|---|---|
+| `40-jenkins-build-history.png` | Jenkins job `ideagate-deploy`: green builds #1, #3, #4, #5 and failing builds #2, #6 |
+| `41-jenkins-green-build-5.png` | Green Jenkins build #5 (commit 6901027) |
+| `42-jenkins-green-build-5-console-end.png` | Build #5 console, last 45 lines: deployed and smoke-tested, `Finished: SUCCESS` |
+| `43-jenkins-failing-build-6.png` | Failing Jenkins build #6 (commit b8648c5) |
+| `44-jenkins-failing-build-6-console.png` | Build #6 console: the `Load into cluster` stage failed because the minikube node was not running; Deploy and Smoke test were skipped and the images were not delivered |
+| `45-k8s-all-pods-running.png` | All 16 pods running (14 modules, Postgres, Redis) |
+| `46-k8s-smoke-and-networkpolicy.png` | End-to-end smoke tests and the NetworkPolicy test: only M5 reaches the internet, scouts are blocked and still reach M5 |
+| `47-k8s-rollout-and-rollback.png` | Rollout to version 2; a broken version 3 stalls while the old pod keeps serving (maxUnavailable 0); `kubectl rollout undo` returns to version 2 |
+
+Jenkins (40-44) is the local Jenkins container from `ci/jenkins/`; the builds ran on 2 and 3 Dec,
+the screenshots were taken on 5 Dec. 42 and 44 are the build's own console text rendered as an
+image (the web console shows the start of the log, not the result).
+
+45-47 come from the k8s e2e job of PR #44 (GitHub Actions run 47554546158): the same manifests
+and scripts as minikube, on a kind cluster on the GitHub runner, because the laptop (8 GB RAM, 4 GB
+for WSL) cannot hold all 14 services: the local minikube API server stopped during the deploy on
+5 Dec. They are the job's log lines rendered as images, with the timestamps removed.
