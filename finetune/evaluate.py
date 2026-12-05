@@ -59,12 +59,14 @@ class Endpoint:
         }
         if self.model.startswith("openai/gpt-oss"):
             body["reasoning_effort"] = "low"
-        for _ in range(8):
+        for _ in range(40):
             started = time.perf_counter()
             resp = self.http.post("/chat/completions", json=body)
             took = time.perf_counter() - started
-            if resp.status_code == 429:  # free tier: wait for the minute window
-                time.sleep(min(60.0, float(resp.headers.get("retry-after", "5"))))
+            if resp.status_code == 429:
+                # Free tier: the per-minute window, or the rolling daily token limit (Groq
+                # says how long until enough tokens free up). Latency is measured per try.
+                time.sleep(min(900.0, float(resp.headers.get("retry-after", "5")) + 1))
                 continue
             resp.raise_for_status()
             data = resp.json()
@@ -93,13 +95,12 @@ def judge(reply: str, prompt: str, label: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def summarise(name: str, rows: list[dict[str, Any]], cost: float) -> dict[str, Any]:
+def summarise(name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(rows)
     errors = [r["error"] for r in rows if "error" in r]
-    agree = sum(
-        1 for r in rows if r["valid"] and r["abstain"] == r["label"]["abstain"]
-    )  # fmt: skip
+    agree = sum(1 for r in rows if r["valid"] and r["abstain"] == r["label"]["abstain"])
     scored = [r for r in rows if r["valid"] and not r["abstain"]]
+    cost = sum(r.get("cost_usd", 0.0) for r in rows)
     return {
         "model": name,
         "n": n,
@@ -115,13 +116,86 @@ def summarise(name: str, rows: list[dict[str, Any]], cost: float) -> dict[str, A
     }
 
 
+def endpoint(spec: str, env: dict[str, str]) -> Endpoint:
+    if spec == "hosted":
+        # Groq list price for the hosted model (k8s/app-config.yaml), US$ per million tokens.
+        return Endpoint("hosted", env["LLM_BASE_URL"], env["LLM_MODEL"], env["LLM_API_KEY"],
+                        0.075, 0.30)  # fmt: skip
+    if spec.startswith("hosted:"):
+        # Another Groq model: hosted:<model id>=<US$ in per M>,<US$ out per M>
+        model, prices = spec.removeprefix("hosted:").split("=", 1)
+        p_in, p_out = (float(p) for p in prices.split(","))
+        return Endpoint(f"hosted-{model.split('/')[-1]}", env["LLM_BASE_URL"], model,
+                        env["LLM_API_KEY"], p_in, p_out)  # fmt: skip
+    name, url = spec.split("=", 1)
+    return Endpoint(name, url, name)
+
+
+def load_rows(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def run(ep: Endpoint, tests: list[dict[str, Any]]) -> None:
+    """Answers every test row not answered yet; each row is saved at once, so a run that
+    stops (a daily quota, a closed laptop) resumes where it stopped."""
+    path = RESULTS / f"{ep.name}.jsonl"
+    done = {r["id"] for r in load_rows(path)}
+    with path.open("a", encoding="utf-8", newline="\n") as out:
+        for test in tests:
+            if test["meta"]["id"] in done:
+                continue
+            messages = test["messages"][:2]
+            label = json.loads(test["messages"][2]["content"])
+            reply, took, t_in, t_out = ep.ask(messages)
+            row = {"id": test["meta"]["id"], "label": label, "reply": reply,
+                   "latency_s": round(took, 2), "tokens_in": t_in, "tokens_out": t_out,
+                   "cost_usd": (t_in * ep.price_in + t_out * ep.price_out) / 1_000_000,
+                   **judge(reply, messages[1]["content"], label)}  # fmt: skip
+            row.setdefault("abstain", False)
+            row.setdefault("real_ids", False)
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            out.flush()
+            done.add(row["id"])
+            print(f"{ep.name}: {len(done)}/{len(tests)}", flush=True)
+
+
+def markdown(table: list[dict[str, Any]]) -> list[str]:
+    columns = ["model", "n", "mae", "within_1", "abstain_agreement", "valid_json",
+               "real_evidence", "latency_s", "cost_per_score_usd"]  # fmt: skip
+    lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
+    lines += ["| " + " | ".join(str(t[c]) for c in columns) + " |" for t in table]
+    return lines
+
+
+def write_tables() -> None:
+    """Two tables from the saved rows: each model on every row it answered, and all models
+    on the rows every model answered (the fair comparison while a model is incomplete)."""
+    results = {p.stem: load_rows(p) for p in sorted(RESULTS.glob("*.jsonl"))}
+    results = {name: rows for name, rows in results.items() if rows}
+    every = [summarise(name, rows) for name, rows in results.items()]
+    common = set.intersection(*({r["id"] for r in rows} for rows in results.values()))
+    same = [
+        summarise(name, [r for r in rows if r["id"] in common]) for name, rows in results.items()
+    ]
+    write = {"encoding": "utf-8", "newline": "\n"}
+    (RESULTS / "comparison.json").write_text(
+        json.dumps({"all_rows": every, "same_rows": same}, indent=2) + "\n", **write
+    )
+    text = ["## Each model on every test row it answered", "", *markdown(every), "",
+            f"## Same {len(common)} rows for every model", "", *markdown(same)]  # fmt: skip
+    (RESULTS / "comparison.md").write_text("\n".join(text) + "\n", **write)
+    print("\n".join(text))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--model",
         action="append",
-        required=True,
-        help="name=base_url for a local llama.cpp model, or `hosted` for the .env model",
+        default=[],
+        help="name=base_url (llama.cpp), `hosted` (.env model) or hosted:<id>=<in>,<out> prices",
     )
     parser.add_argument("--limit", type=int, default=0, help="first N test rows only")
     args = parser.parse_args()
@@ -131,44 +205,9 @@ def main() -> int:
     if args.limit:
         tests = tests[: args.limit]
     RESULTS.mkdir(parents=True, exist_ok=True)
-    table = []
     for spec in args.model:
-        if spec == "hosted":
-            # Groq list price for the hosted model (k8s/app-config.yaml), US$ per million tokens.
-            ep = Endpoint("hosted", env["LLM_BASE_URL"], env["LLM_MODEL"], env["LLM_API_KEY"],
-                          0.075, 0.30)  # fmt: skip
-        else:
-            name, url = spec.split("=", 1)
-            ep = Endpoint(name, url, name)
-        rows, cost = [], 0.0
-        for n, test in enumerate(tests, 1):
-            messages = test["messages"][:2]
-            label = json.loads(test["messages"][2]["content"])
-            reply, took, t_in, t_out = ep.ask(messages)
-            cost += (t_in * ep.price_in + t_out * ep.price_out) / 1_000_000
-            verdict = judge(reply, messages[1]["content"], label)
-            row = {"id": test["meta"]["id"], "label": label, "reply": reply,
-                   "latency_s": round(took, 2), **verdict}  # fmt: skip
-            row.setdefault("abstain", False)
-            row.setdefault("real_ids", False)
-            rows.append(row)
-            if n % 10 == 0:
-                print(f"{ep.name}: {n}/{len(tests)}", flush=True)
-        with (RESULTS / f"{ep.name}.jsonl").open("w", encoding="utf-8", newline="\n") as f:
-            for row in rows:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        table.append(summarise(ep.name, rows, cost))
-        print(json.dumps(table[-1]), flush=True)
-
-    write = {"encoding": "utf-8", "newline": "\n"}
-    (RESULTS / "comparison.json").write_text(json.dumps(table, indent=2) + "\n", **write)
-    columns = ["model", "n", "mae", "within_1", "abstain_agreement", "valid_json",
-               "real_evidence", "latency_s", "cost_per_score_usd"]  # fmt: skip
-    lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
-    for t in table:
-        lines.append("| " + " | ".join(str(t[c]) for c in columns) + " |")
-    (RESULTS / "comparison.md").write_text("\n".join(lines) + "\n", **write)
-    print("\n".join(lines))
+        run(endpoint(spec, env), tests)
+    write_tables()
     return 0
 
 

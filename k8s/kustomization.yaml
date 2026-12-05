@@ -15,6 +15,7 @@ resources:
   - scouts.yaml
   - kb.yaml
   - analyst.yaml
+  - model.yaml
   - scorers.yaml
   - critic.yaml
   - generator.yaml

@@ -58,7 +58,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     key, base, model = env("LLM_API_KEY", ""), env("LLM_BASE_URL", ""), env("LLM_MODEL", "")
     llm_http = httpx.AsyncClient(
         base_url=base.rstrip("/"),
-        headers={"Authorization": f"Bearer {key}"},
+        # M10's local model needs no key, and "Bearer " alone is not a valid header value.
+        headers={"Authorization": f"Bearer {key}"} if key else {},
         timeout=float(env("LLM_TIMEOUT_SECONDS", "25")),
     )
     analyst_url = env("ANALYST_URL", "").rstrip("/")

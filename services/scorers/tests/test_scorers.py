@@ -327,5 +327,7 @@ def test_m10_role_is_ready_only_when_the_model_is_loaded(monkeypatch: pytest.Mon
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     with TestClient(app) as client:
         assert app.state.model_health == "http://127.0.0.1:9/health"
+        # No key: no Authorization header at all ("Bearer " alone is an invalid header value).
+        assert "authorization" not in app.state.scorer.llm.client.headers
         assert client.get("/ready").status_code == 503
         assert client.get("/health").status_code == 200

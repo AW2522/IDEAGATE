@@ -10,8 +10,9 @@
 # Pinned by digest only (the `server` tag this digest came from can move).
 FROM ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
 
-ARG MODEL_URL
-ARG MODEL_SHA256
+# Defaults: the v1 release asset (finetune/train_settings.json has how it was trained).
+ARG MODEL_URL=https://github.com/AW2522/IDEAGATE/releases/download/model-scorer-v1/ideagate-scorer-v1.q4_k_m.gguf
+ARG MODEL_SHA256=33888d07e6ede965be653ac6bee76f94feef7d3a5571d9b15643b34a29d9c864
 ADD --checksum=sha256:${MODEL_SHA256} ${MODEL_URL} /models/scorer.gguf
 
 USER 10001

@@ -121,7 +121,7 @@ jobs:
       # One image failing must not cancel the others: each is a separate required check.
       fail-fast: false
       matrix:
-        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, analyst, scorers, critic, generator, gateway, ui]
+        service: [verdict, profiles, traces, orchestrator, tools, scouts, kb, analyst, model, scorers, critic, generator, gateway, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image tagged with the commit SHA
