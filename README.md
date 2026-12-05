@@ -347,9 +347,9 @@ requirement checklist in [docs/CHECKLIST.md](docs/CHECKLIST.md) and the AI-usage
 
 ## Team
 
-| Member | GitHub |
-|---|---|
-| Muhammad Abdul Wadood | @AW2522 |
-| Jehangir Ahmed | @jehangirahmed871-create |
+| Member | GitHub | Responsibilities |
+|---|---|---|
+| Muhammad Abdul Wadood | @AW2522 | architecture, services, CI/CD, Kubernetes |
+| Jehangir Ahmed | @jehangirahmed871-create | pull-request reviews, testing |
 
 Progress against every requirement: [docs/CHECKLIST.md](docs/CHECKLIST.md).
