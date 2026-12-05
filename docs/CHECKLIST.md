@@ -137,17 +137,17 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo *(QLoRA, Qwen2.5-1.5B-Instruct, Kaggle T4; `finetune/train_settings.json`: rank 16, lr 2e-4, 3 epochs, val loss 0.570 / 0.535 / 0.531)*
 - [ ] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready`
 - [x] Output validated; retry once, then fall back to the hosted model (Groq) and log it *(M10 role answers 502 after one retry; M9 falls back, counts `scorer_model_fallbacks_total` and logs; tests in `services/scorers/tests`)*
-- [ ] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost)
+- [x] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost) *(`finetune/results/comparison.md`, ADR 0013; base and fine-tuned on all 60 rows, the three models on the same rows the Groq free quota allowed)*
 - [x] One case where fine-tuning did not help, explained *(risk dimension, ADR 0013)*
 
 ## Phase 5: AgenticOps and tuning
 
 - [ ] Budgets on tokens, pages, steps and cost per run (orchestrator and tool layer) *(orchestrator done; tool layer comes with M5)*
 - [ ] Prompt and rubric registry; every verdict records versions
-- [ ] Replay command re-runs a stored run with recorded tool results
+- [x] Replay command re-runs a stored run with recorded tool results *(`python -m orchestrator_service.replay <run>`: the recorded M11 request goes to M11 again; tests on the real M11)*
 - [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
-- [ ] Drift report after each ingestion (freshness, coverage, verdict distribution)
-- [ ] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections
+- [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
+- [x] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections *(M13 `GET /dashboard` and `/dashboard.html`)*
 - [ ] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page
 - [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members
 - [ ] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap

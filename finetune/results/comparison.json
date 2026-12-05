@@ -21,30 +21,52 @@
       "real_evidence": 0.98,
       "latency_s": 43.75,
       "cost_per_score_usd": 0.0
+    },
+    {
+      "model": "hosted",
+      "n": 28,
+      "mae": 0.69,
+      "within_1": 0.85,
+      "abstain_agreement": 0.93,
+      "valid_json": 1.0,
+      "real_evidence": 0.81,
+      "latency_s": 0.76,
+      "cost_per_score_usd": 0.000137
     }
   ],
   "same_rows": [
     {
       "model": "base",
-      "n": 60,
-      "mae": 2.64,
-      "within_1": 0.23,
-      "abstain_agreement": 0.73,
-      "valid_json": 0.92,
-      "real_evidence": 0.93,
-      "latency_s": 64.36,
+      "n": 28,
+      "mae": 2.29,
+      "within_1": 0.38,
+      "abstain_agreement": 0.75,
+      "valid_json": 0.82,
+      "real_evidence": 1.0,
+      "latency_s": 74.47,
       "cost_per_score_usd": 0.0
     },
     {
       "model": "finetuned",
-      "n": 60,
-      "mae": 1.82,
-      "within_1": 0.43,
+      "n": 28,
+      "mae": 1.36,
+      "within_1": 0.61,
+      "abstain_agreement": 1.0,
+      "valid_json": 1.0,
+      "real_evidence": 0.96,
+      "latency_s": 38.37,
+      "cost_per_score_usd": 0.0
+    },
+    {
+      "model": "hosted",
+      "n": 28,
+      "mae": 0.69,
+      "within_1": 0.85,
       "abstain_agreement": 0.93,
       "valid_json": 1.0,
-      "real_evidence": 0.98,
-      "latency_s": 43.75,
-      "cost_per_score_usd": 0.0
+      "real_evidence": 0.81,
+      "latency_s": 0.76,
+      "cost_per_score_usd": 0.000137
     }
   ]
 }

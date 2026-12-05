@@ -11,6 +11,7 @@ Per model, one row of the comparison table:
 Per-row answers are kept in finetune/results/<model>.jsonl to find where fine-tuning did not help.
 
     python finetune/evaluate.py --model base=8091 --model finetuned=8092 --model hosted
+    python finetune/evaluate.py --model openrouter:openai/gpt-oss-20b:free=0.075,0.30
     python finetune/evaluate.py          # rebuild the tables from the saved rows only
 """
 
@@ -38,6 +39,10 @@ from scorer_service.scoring import MAX_TOKENS, ModelScore  # noqa: E402
 
 DATA = ROOT / "finetune" / "data" / "test.jsonl"
 RESULTS = ROOT / "finetune" / "results"
+PROVIDERS = {  # name: (OpenAI-compatible base URL, key variable in .env)
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+}
 EVIDENCE_ID = re.compile(r"^\[(card_[0-9a-f]+#c\d+)\]", re.MULTILINE)
 
 
@@ -57,8 +62,13 @@ class Endpoint:
             "max_tokens": MAX_TOKENS,
             "response_format": {"type": "json_object"},
         }
-        if self.model.startswith("openai/gpt-oss"):
+        if self.model.startswith(("openai/gpt-oss", "gemini-")):
+            # Thinking tokens count against max_tokens: keep them few so the JSON fits.
             body["reasoning_effort"] = "low"
+        if "openrouter.ai" in str(self.http.base_url):
+            # Reasoning models there spend the whole token budget thinking and return an
+            # empty answer (seen with Nemotron): ask for the answer only.
+            body["reasoning"] = {"enabled": False}
         for _ in range(40):
             started = time.perf_counter()
             resp = self.http.post("/chat/completions", json=body)
@@ -127,6 +137,15 @@ def endpoint(spec: str, env: dict[str, str]) -> Endpoint:
         p_in, p_out = (float(p) for p in prices.split(","))
         return Endpoint(f"hosted-{model.split('/')[-1]}", env["LLM_BASE_URL"], model,
                         env["LLM_API_KEY"], p_in, p_out)  # fmt: skip
+    provider = spec.split(":", 1)[0]
+    if provider in PROVIDERS:
+        # Another OpenAI-compatible provider: <provider>:<model id>=<US$ in per M>,<US$ out per M>.
+        # The URL is fixed here and the key comes from .env, never from the command line.
+        url, key_name = PROVIDERS[provider]
+        model, prices = spec.split(":", 1)[1].rsplit("=", 1)
+        p_in, p_out = (float(p) for p in prices.split(","))
+        name = re.sub(r"[^A-Za-z0-9.-]", "-", f"hosted-{provider}-{model.split('/')[-1]}")
+        return Endpoint(name, url, model, env[key_name], p_in, p_out)
     # A local llama.cpp server: only its port is taken from the command line, never a URL.
     name, port = spec.split("=", 1)
     return Endpoint(name, f"http://localhost:{int(port)}/v1", name)
@@ -196,7 +215,8 @@ def main() -> int:
         "--model",
         action="append",
         default=[],
-        help="name=port (local llama.cpp), `hosted` (.env model) or hosted:<id>=<in>,<out> prices",
+        help="name=port (local llama.cpp), `hosted` (.env model), hosted:<id>=<in>,<out> prices "
+        "(another Groq model), gemini:<id>=<in>,<out> or openrouter:<id>=<in>,<out>",
     )
     parser.add_argument("--limit", type=int, default=0, help="first N test rows only")
     args = parser.parse_args()

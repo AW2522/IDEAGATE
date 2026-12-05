@@ -67,18 +67,30 @@ Measured on the 60 checked test rows (`finetune/results/comparison.md`, per-row 
 |---|---|---|---|---|---|---|---|
 | base Qwen2.5-1.5B (q4_k_m) | 2.64 | 23% | 73% | 92% | 93% | 64.4 s | $0 |
 | **fine-tuned v1 (q4_k_m)** | **1.82** | **43%** | **93%** | **100%** | **98%** | **43.8 s** | **$0** |
-| hosted `openai/gpt-oss-20b` (Groq) | see `comparison.md` | | | | | | $0.075 / $0.30 per M tokens |
-
 Fine-tuning cut the mean error by a third, doubled the share within one point, made every
 answer valid JSON and taught the model to answer briefly (about 100 tokens instead of 200+), which
 is also why it is faster than the base model on the same hardware.
 
-The hosted row is measured by the same script; the Groq free tier allows 200,000 tokens per model
-per day and the dataset build had used that day's quota, so the run saves each answered row and
-resumes; `comparison.md` has the hosted model on the rows it has answered, next to the base and
-fine-tuned models on the same rows. Note that the hosted models also drafted the labels (gpt-oss-20b
-drafted 4 of the 60 test labels, gpt-oss-120b 30, qwen3.8-27b 26), so the hosted row is an
-optimistic reference.
+The hosted model (`openai/gpt-oss-20b` on Groq, the model M9 uses) is measured by the same
+script. The Groq free tier allows 200,000 tokens per model per day and the dataset build had used
+that day's quota, so the run saves each answered row and resumes as the quota frees up. All three
+models on the same rows (`comparison.md`, second table; refreshed as rows arrive):
+
+| model (same 28 test rows) | MAE | within 1 | abstain agreement | valid JSON | real evidence ids | median latency | cost per score |
+|---|---|---|---|---|---|---|---|
+| base Qwen2.5-1.5B (q4_k_m) | 2.29 | 38% | 75% | 82% | 100% | 74.5 s | $0 |
+| **fine-tuned v1 (q4_k_m)** | **1.36** | **61%** | **100%** | **100%** | **96%** | **38.4 s** | **$0** |
+| hosted `openai/gpt-oss-20b` (Groq) | 0.69 | 85% | 93% | 100% | 81% | 0.8 s | $0.000137 |
+
+The hosted 20B model is still the most accurate, which is expected for a model 13 times larger;
+the fine-tuned model closed most of the gap from the base model, never broke the output format,
+cited invented evidence ids less often than the hosted model (4% against 19% of its scores), and
+costs nothing per call. The hosted models also drafted the labels (gpt-oss-20b drafted 4 of the
+60 test labels, gpt-oss-120b 30, qwen3.8-27b 26), so the hosted row is an optimistic reference.
+
+A free second hosted reference (NVIDIA Nemotron 3.5 Super through OpenRouter) was tried and
+dropped: it is a reasoning model, spent the 700-token answer budget on hidden reasoning and
+returned empty answers; `evaluate.py` now turns reasoning off for OpenRouter models.
 
 **Where fine-tuning did not help: risk.** Error by dimension for the fine-tuned model: competition
 1.40, feasibility 1.33, learning 1.60, demand/pain 1.89, differentiation 1.89, **risk 2.89**. On the
