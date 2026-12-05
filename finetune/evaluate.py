@@ -127,8 +127,9 @@ def endpoint(spec: str, env: dict[str, str]) -> Endpoint:
         p_in, p_out = (float(p) for p in prices.split(","))
         return Endpoint(f"hosted-{model.split('/')[-1]}", env["LLM_BASE_URL"], model,
                         env["LLM_API_KEY"], p_in, p_out)  # fmt: skip
-    name, url = spec.split("=", 1)
-    return Endpoint(name, url, name)
+    # A local llama.cpp server: only its port is taken from the command line, never a URL.
+    name, port = spec.split("=", 1)
+    return Endpoint(name, f"http://localhost:{int(port)}/v1", name)
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:
@@ -195,7 +196,7 @@ def main() -> int:
         "--model",
         action="append",
         default=[],
-        help="name=base_url (llama.cpp), `hosted` (.env model) or hosted:<id>=<in>,<out> prices",
+        help="name=port (local llama.cpp), `hosted` (.env model) or hosted:<id>=<in>,<out> prices",
     )
     parser.add_argument("--limit", type=int, default=0, help="first N test rows only")
     args = parser.parse_args()

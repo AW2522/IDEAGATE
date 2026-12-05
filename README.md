@@ -207,7 +207,7 @@ python finetune/build_dataset.py --ideas 60          # draft labels (needs compo
 python finetune/splits.py show --split test           # check the test rows; decisions in data/review.json
 python finetune/splits.py export                      # train / val / test JSONL, split by idea
 # train: run finetune/train.ipynb on Kaggle or Colab (GPU T4); it exports GGUF q4_k_m
-python finetune/evaluate.py --model base=http://localhost:8091/v1 --model finetuned=http://localhost:8092/v1 --model hosted
+python finetune/evaluate.py --model base=8091 --model finetuned=8092 --model hosted
 MODEL_URL=http://model:8000 docker compose --profile model up -d   # M10 beside the stack
 ```
 
