@@ -184,7 +184,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ### Git workflow
 - [x] One issue per task, linked to its pull request *(#20-#43, recorded on 2026-12-05 after the work and linked to the PR that delivered it; #37-#43 close when #11 merges)*
 - [x] Conventional commits
-- [ ] Both members author and review pull requests
+- [x] Both members author and review pull requests *(Muhammad Abdul Wadood authored #1-#19 and #44 and reviewed #45; Jehangir Ahmed authored #45 and reviewed #1-#6, #8-#17 and #44)*
 - [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; `docs/screenshots/03`, `04`)*
 
 ## Submission

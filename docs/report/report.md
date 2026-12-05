@@ -148,8 +148,8 @@ board with barely confident scores (overall 0.57) was decided instead of abstain
 floor to 2.0 and the minimum confidence to 0.6 fixes both without changing any other case: 28 of
 28, **no false GO**. These final values are in the ConfigMap (`w2`; the version is part of the
 verdict cache key, so no old verdict is served), and a unit test fails if a later rule change
-brings a false GO back. Limits: the set is small, its expected verdicts were drafted by AI and must
-be confirmed by both members, and the values were chosen on the same set (no held-out cases).
+brings a false GO back. Limits: the set is small, its expected verdicts were drafted by AI (then checked by both
+members), and the values were chosen on the same set (no held-out cases).
 
 # 4. Knowledge base
 
@@ -278,7 +278,12 @@ path through the UI, verdict engine, NetworkPolicy), the Ingress check and the e
 image with the commit SHA, push to a local registry, deploy with `kubectl apply -k`, wait for the
 rollouts, smoke-test, and on a failed smoke test `kubectl rollout undo` for every Deployment. A
 nightly timer build runs the evaluation Job and fails on a drop below the baseline. SCM polling
-replaces webhooks, which cannot reach a laptop.
+replaces webhooks, which cannot reach a laptop. The whole system (14 modules, Postgres, Redis)
+does not fit next to Jenkins in the laptop's 4 GB for WSL, so the screenshots of the running
+cluster (all pods, NetworkPolicy test, rollout and rollback) come from the k8s-e2e job, which runs
+the same manifests and scripts on a kind cluster on the GitHub runner;
+`scripts/k8s_rollout_check.sh` rolls the verdict engine to version 2, then to a broken image (the
+rollout stalls and the old pod keeps serving), then back with `kubectl rollout undo`.
 
 **Docker.** One multi-stage image per module, non-root (UID 10001), base images pinned by digest,
 Python dependencies hash-locked, tagged by commit SHA and scanned by Trivy; the kb image bakes in
@@ -310,11 +315,11 @@ turned off (504 MB for the kb API, about 530 MB peak while ingesting); and the m
 
 # 8. Known limits and next steps
 
-* **Verdict tuning** rests on 28 cases whose expected verdicts were drafted by AI and must be
-  confirmed by both members; more cases and a held-out part would make the tuned values safer.
-* **Labels drafted by models.** The fine-tuning labels and the retrieval relevance labels were
-  drafted by models and reviewed by an AI second pass; a full human check is still needed before
-  the numbers are final.
+* **Verdict tuning** rests on 28 cases whose expected verdicts were drafted by AI and checked by
+  both members; more cases and a held-out part would make the tuned values safer.
+* **Labels drafted by models.** The fine-tuning labels were drafted by models, reviewed by an AI
+  second pass and then checked by both members (`docs/review/`); the retrieval relevance labels
+  had the AI second pass only.
 * **The local model is slow on the laptop** (35–44 s per score on 2 threads), so most scores fall
   back to the hosted model there; a GPU or a faster node would let M10 answer within the limit.
   The risk dimension needs the fixes in Section 5.
@@ -329,7 +334,61 @@ turned off (504 MB for the kb API, about 530 MB peak while ingesting); and the m
 
 | Member | Contribution (matches the git history and the pull-request reviews) | Signature |
 |---|---|---|
-| Muhammad Abdul Wadood (AW2522) | Requirements, architecture and design decisions; implementation of all modules, CI/CD and Kubernetes (commits on every pull request, written with AI assistance as recorded in `docs/ai-usage-log.md`) | Abdulwadood |
-| Jehangir Ahmed (jehangirahmed871-create) | Code review and approval of pull requests #1–#6, #8–#10 and #12–#17 | Jehangir |
+| Muhammad Abdul Wadood (AW2522) | Requirements, architecture and design decisions; implementation of all modules, CI/CD and Kubernetes (commits on every pull request, written with AI assistance as recorded in `docs/ai-usage-log.md`); human check of the fine-tuning test labels and the verdict cases | Abdulwadood |
+| Jehangir Ahmed (jehangirahmed871-create) | Code review and approval of pull requests #1–#6, #8–#17 and #44; pull request #45 (evaluator quick path in the README); human check of the fine-tuning test labels and the verdict cases | Jehangir |
 
 AI assistance is recorded per pull request in `docs/ai-usage-log.md`.
+
+<h1 class="shots">Screenshots</h1>
+
+<p>Not counted in the page limit. Taken on 5 December 2026; every file and its caption is also in <code>docs/screenshots/</code>.</p>
+
+<h2>Protected main and a pull request with required checks</h2>
+<figure class="shot"><img src="../screenshots/13-main-ruleset.png" alt="13-main-ruleset.png"><figcaption>Figure S1. The ruleset protecting main (GitHub API output): pull requests only, 1 approval, stale approvals dismissed, required checks, no bypass, no force-push or deletion</figcaption></figure>
+<figure class="shot"><img src="../screenshots/01-pr11-required-checks.png" alt="01-pr11-required-checks.png"><figcaption>Figure S2. PR #11 into main: the required checks on the head commit</figcaption></figure>
+<figure class="shot"><img src="../screenshots/02-pr11-checks-tab.png" alt="02-pr11-checks-tab.png"><figcaption>Figure S3. PR #11 checks tab: pr-checks, k8s e2e and SonarQube Cloud all green</figcaption></figure>
+
+<h2>The merge-conflict pull request</h2>
+<figure class="shot"><img src="../screenshots/03-merge-conflict-pr19.png" alt="03-merge-conflict-pr19.png"><figcaption>Figure S4. Merge-conflict PR #19: both PRs changed the README team table; resolved by a merge commit keeping both columns</figcaption></figure>
+<figure class="shot"><img src="../screenshots/04-merge-conflict-pr19-commits.png" alt="04-merge-conflict-pr19-commits.png"><figcaption>Figure S5. PR #19 commits: the change, then the merge commit that resolved the conflict</figcaption></figure>
+
+<h2>A green and a failing GitHub Actions run</h2>
+<figure class="shot"><img src="../screenshots/05-actions-green-k8s-e2e.png" alt="05-actions-green-k8s-e2e.png"><figcaption>Figure S6. A green GitHub Actions run: k8s e2e (whole system on kind, smoke tests, NetworkPolicy, Ingress, evaluation Job, kubectl top)</figcaption></figure>
+<figure class="shot"><img src="../screenshots/06-actions-failing-k8s-e2e.png" alt="06-actions-failing-k8s-e2e.png"><figcaption>Figure S7. A failing GitHub Actions run: k8s e2e before the model-file permission fix (deploy timed out)</figcaption></figure>
+
+<h2>A green and a failing Jenkins run</h2>
+<figure class="shot"><img src="../screenshots/40-jenkins-build-history.png" alt="40-jenkins-build-history.png"><figcaption>Figure S8. Jenkins job ideagate-deploy: green builds #1, #3, #4, #5 and failing builds #2, #6</figcaption></figure>
+<figure class="shot"><img src="../screenshots/42-jenkins-green-build-5-console-end.png" alt="42-jenkins-green-build-5-console-end.png"><figcaption>Figure S9. Build #5 console, last 45 lines: deployed and smoke-tested, Finished: SUCCESS</figcaption></figure>
+<figure class="shot"><img src="../screenshots/44-jenkins-failing-build-6-console.png" alt="44-jenkins-failing-build-6-console.png"><figcaption>Figure S10. Build #6 console: the Load into cluster stage failed because the minikube node was not running; Deploy and Smoke test were skipped and the images were not delivered</figcaption></figure>
+
+<h2>All pods running</h2>
+<figure class="shot"><img src="../screenshots/45-k8s-all-pods-running.png" alt="45-k8s-all-pods-running.png"><figcaption>Figure S11. All 16 pods running (14 modules, Postgres, Redis)</figcaption></figure>
+
+<h2>A rollout and a rollback</h2>
+<figure class="shot"><img src="../screenshots/47-k8s-rollout-and-rollback.png" alt="47-k8s-rollout-and-rollback.png"><figcaption>Figure S12. Rollout to version 2; a broken version 3 stalls while the old pod keeps serving (maxUnavailable 0); kubectl rollout undo returns to version 2</figcaption></figure>
+
+<h2>The NetworkPolicy test</h2>
+<figure class="shot"><img src="../screenshots/46-k8s-smoke-and-networkpolicy.png" alt="46-k8s-smoke-and-networkpolicy.png"><figcaption>Figure S13. End-to-end smoke tests and the NetworkPolicy test: only M5 reaches the internet, scouts are blocked and still reach M5</figcaption></figure>
+
+<h2>Interface</h2>
+<figure class="shot"><img src="../screenshots/21-ui-profile.png" alt="21-ui-profile.png"><figcaption>Figure S14. Profile: skills, hours, team, compute and goal (U1)</figcaption></figure>
+<figure class="shot"><img src="../screenshots/26-ui-u5-clarifying-questions.png" alt="26-ui-u5-clarifying-questions.png"><figcaption>Figure S15. U5: clarifying questions asked only because the answer changes the result</figcaption></figure>
+<figure class="shot"><img src="../screenshots/35-ui-discover-results.png" alt="35-ui-discover-results.png"><figcaption>Figure S16. Discover results: three generated ideas with their niche and gap evidence. Shown as "not validated": Discover stops waiting for its validation runs after a fixed time, and on the Groq free tier (8,000 tokens per minute) three parallel validations took longer; the runs finished afterwards (two INSUFFICIENT EVIDENCE) and their verdicts appear under My ideas</figcaption></figure>
+<figure class="shot"><img src="../screenshots/22-ui-verdict-card-1-overview.png" alt="22-ui-verdict-card-1-overview.png"><figcaption>Figure S17. Verdict card (U6): verdict, gates, weighted dimensions, confidence, stability</figcaption></figure>
+<figure class="shot"><img src="../screenshots/22-ui-verdict-card-2-evidence.png" alt="22-ui-verdict-card-2-evidence.png"><figcaption>Figure S18. Verdict card, Evidence tab (M6): the quotes behind the cited ids</figcaption></figure>
+<figure class="shot"><img src="../screenshots/22-ui-verdict-card-3-scores.png" alt="22-ui-verdict-card-3-scores.png"><figcaption>Figure S19. Verdict card, Scores tab (M9): six scores with reasons and evidence links</figcaption></figure>
+<figure class="shot"><img src="../screenshots/22-ui-verdict-card-4-critic.png" alt="22-ui-verdict-card-4-critic.png"><figcaption>Figure S20. Verdict card, Critic tab (M12)</figcaption></figure>
+<figure class="shot"><img src="../screenshots/33-ui-challenge-result.png" alt="33-ui-challenge-result.png"><figcaption>Figure S21. Challenge a claim (U8): the critic rejects a claim the cited evidence does not support</figcaption></figure>
+<figure class="shot"><img src="../screenshots/31-ui-whatif-version-2-result.png" alt="31-ui-whatif-version-2-result.png"><figcaption>Figure S22. What-if (U7): competition raised to 5, the engine computes version 2: GO 72.6</figcaption></figure>
+<figure class="shot"><img src="../screenshots/32-ui-whatif-version-2-card.png" alt="32-ui-whatif-version-2-card.png"><figcaption>Figure S23. The version 2 verdict card</figcaption></figure>
+<figure class="shot"><img src="../screenshots/23-ui-insufficient-evidence.png" alt="23-ui-insufficient-evidence.png"><figcaption>Figure S24. INSUFFICIENT EVIDENCE verdict explaining what was missing (U10)</figcaption></figure>
+
+<h2>A trace, the dashboard and a drift report</h2>
+<figure class="shot"><img src="../screenshots/22-ui-verdict-card-5-trace.png" alt="22-ui-verdict-card-5-trace.png"><figcaption>Figure S25. Verdict card, Trace tab (M13): every agent step with tokens, cost and latency</figcaption></figure>
+<figure class="shot"><img src="../screenshots/27-m13-dashboard.png" alt="27-m13-dashboard.png"><figcaption>Figure S26. AgenticOps dashboard (M13): cost per verdict, latency per agent, fallbacks, approvals, blocked injections</figcaption></figure>
+<figure class="shot"><img src="../screenshots/28-m6-drift-report.png" alt="28-m6-drift-report.png"><figcaption>Figure S27. Drift report after ingestion (M6): freshness, arrivals, coverage, verdict share</figcaption></figure>
+
+<h2>Retrieval result and fine-tuning comparison</h2>
+<figure class="shot"><img src="../screenshots/10-retrieval-results.png" alt="10-retrieval-results.png"><figcaption>Figure S28. Retrieval evaluation and quality gate (eval/retrieval/README.md)</figcaption></figure>
+<figure class="shot"><img src="../screenshots/09-finetune-comparison.png" alt="09-finetune-comparison.png"><figcaption>Figure S29. Fine-tuning comparison: base, fine-tuned and hosted models (finetune/results/comparison.md)</figcaption></figure>
+<figure class="shot"><img src="../screenshots/11-verdict-tuning-results.png" alt="11-verdict-tuning-results.png"><figcaption>Figure S30. Verdict labelled set: confusion matrix before and after tuning (eval/verdict/results.md)</figcaption></figure>

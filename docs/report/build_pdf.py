@@ -39,6 +39,12 @@ th { background: #eef3f9; }
 code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f3f3f3;
        padding: 0 2px; }
 img { width: 100%; margin: 4px 0; }
+h1.shots { page-break-before: always; }
+h2 { font-size: 11.5pt; color: #1f4e79; margin: 12px 0 4px; page-break-after: avoid; }
+figure.shot { margin: 6px 0 12px; page-break-inside: avoid; }
+figure.shot img { width: auto; max-width: 100%; max-height: 225mm; display: block;
+                  margin: 0 auto; border: 1px solid #c8c8c8; }
+figure.shot figcaption { font-size: 8.8pt; color: #333; margin-top: 3px; }
 """
 
 
