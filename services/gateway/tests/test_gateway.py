@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import httpx
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 
+from gateway_api import ratelimit
 from gateway_api.main import app as gateway_app
 from gateway_api.upstream import profiles_client
 
@@ -119,6 +122,15 @@ def test_malformed_idea_id_is_rejected_before_forwarding(client: TestClient) -> 
 # ------------------------------------------------------------------------ rate limits
 
 
+@pytest.fixture
+def mid_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hold the limiter's clock in the middle of a one-minute window: a test that crossed a
+    minute boundary between its requests would start a new count and fail at random."""
+    now = (int(time.time()) // 60) * 60 + 30.0
+    monkeypatch.setattr(ratelimit, "time", SimpleNamespace(time=lambda: now))
+
+
+@pytest.mark.usefixtures("mid_window")
 def test_login_is_rate_limited(client: TestClient) -> None:
     creds = {"email": "someone@uni.edu", "password": "wrong-password"}
     codes = [client.post("/auth/login", json=creds).status_code for _ in range(6)]
@@ -126,6 +138,7 @@ def test_login_is_rate_limited(client: TestClient) -> None:
     assert codes[5] == 429
 
 
+@pytest.mark.usefixtures("mid_window")
 def test_rate_limit_response_says_when_to_retry(client: TestClient) -> None:
     creds = {"email": "someone@uni.edu", "password": "wrong-password"}
     for _ in range(5):

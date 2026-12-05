@@ -175,7 +175,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all deployed, rolled out and smoke-tested in the CI kind cluster on every PR, M10 included)*
 - [x] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout/kb-ingest/analyst CronJobs and the evaluation Job deployed in the CI cluster; the Job passes the retrieval gate there)*
 - [x] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password) *(`verdict-rules`, `app-config` budgets, `rubrics`; Secret `app-secrets` from `scripts/k8s_secrets.sh`)*
-- [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
+- [x] Liveness and readiness probes; requests and limits measured with `kubectl top` *(M1-M5, M11, M13, Postgres, Redis on minikube; every pod in the CI kind cluster after the smoke tests (k8s e2e run 47526634853, job summary): kb 348 Mi, analyst 70 Mi, generator 45 Mi, scorers 46 Mi, critic 42 Mi, model 774 Mi llama + 52 Mi api, all within their requests and limits; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
 - [x] Ingress as the single entry point *(ingress-nginx in the CI cluster: page, API, 401 without a token, other hosts 404)*
