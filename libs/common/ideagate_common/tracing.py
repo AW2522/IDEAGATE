@@ -69,7 +69,10 @@ class Tracer:
         cache_hit: bool = False,
         error: str | None = None,
         parent_step: int | None = None,
+        full: bool = False,
     ) -> TraceRecord:
+        # `full` keeps input and output whole: recorded tool results that replay re-uses.
+        limit = None if full else MAX_TEXT
         record = TraceRecord(
             run_id=self.run_id,
             step_id=self._next_step,
@@ -77,8 +80,8 @@ class Tracer:
             agent=agent,
             kind=kind,
             tool=tool,
-            input=input[:MAX_TEXT],
-            output=output[:MAX_TEXT],
+            input=input[:limit],
+            output=output[:limit],
             tokens_in=tokens_in,
             tokens_out=tokens_out,
             cost_usd=cost_usd,

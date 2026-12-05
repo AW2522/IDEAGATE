@@ -137,6 +137,12 @@ class TraceStore:
         with self._engine.connect() as conn:
             return [dict(r) for r in conn.execute(query).mappings()]
 
+    def recent_runs(self, limit: int) -> list[dict[str, object]]:
+        """The newest runs of every user, for the dashboard."""
+        query = select(traces_index).order_by(traces_index.c.created_at.desc()).limit(limit)
+        with self._engine.connect() as conn:
+            return [dict(r) for r in conn.execute(query).mappings()]
+
     # ----------------------------------------------------------------- steps
 
     def append_step(self, record: TraceRecord) -> None:

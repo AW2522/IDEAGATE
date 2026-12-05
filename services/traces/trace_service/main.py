@@ -7,15 +7,17 @@ import os
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path as FsPath
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response, status
+from fastapi.responses import HTMLResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import Field
 from sqlalchemy import create_engine
 
 from ideagate_common.schemas import Strict, TraceRecord
 
+from .dashboard import render_html, summarise
 from .store import RUN_ID_PATTERN, RunExists, RunNotFound, TraceStore
 
 STEPS = Counter("ideagate_trace_steps_total", "Trace steps stored", ["agent", "kind"])
@@ -123,6 +125,26 @@ def list_runs(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[RunSummary]:
     return [RunSummary.model_validate(r) for r in store.list_runs(user_id, limit)]
+
+
+DashboardLimit = Annotated[int, Query(ge=1, le=1000)]
+
+
+def _dashboard(store: TraceStore, limit: int) -> dict[str, Any]:
+    runs = store.recent_runs(limit)
+    steps = {str(r["run_id"]): store.read_steps(str(r["run_id"])) for r in runs}
+    return summarise(runs, steps)
+
+
+@app.get("/dashboard")
+def dashboard(store: Store, limit: DashboardLimit = 200) -> dict[str, Any]:
+    """AgenticOps numbers over the newest `limit` runs (internal; not exposed by M1)."""
+    return _dashboard(store, limit)
+
+
+@app.get("/dashboard.html", response_class=HTMLResponse)
+def dashboard_page(store: Store, limit: DashboardLimit = 200) -> str:
+    return render_html(_dashboard(store, limit))
 
 
 @app.get("/health")

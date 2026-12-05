@@ -24,6 +24,8 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import BaseModel
+
 from ideagate_common.schemas import (
     Dimension,
     DimensionScore,
@@ -230,7 +232,9 @@ class Orchestrator:
                 estimated_hours=estimated_hours,
                 remove_risk_blockers=remove_risk_blockers,
             )
-            verdict = await self._timed_tool(run, "m11.whatif", self.services.whatif(request))
+            verdict = await self._timed_tool(
+                run, "m11.whatif", self.services.whatif(request), request
+            )
             run.result = {"verdict": verdict.model_dump(mode="json"), "base_run_id": base.id}
             return Event.STEP_DONE
 
@@ -265,7 +269,9 @@ class Orchestrator:
                     "accepted_objections": [*base_request.accepted_objections, *accepted],
                 }
             )
-            verdict = await self._timed_tool(run, "m11.verdict", self.services.verdict(request))
+            verdict = await self._timed_tool(
+                run, "m11.verdict", self.services.verdict(request), request
+            )
             run.result = {
                 "verdict": verdict.model_dump(mode="json"),
                 "base_run_id": base.id,
@@ -407,23 +413,35 @@ class Orchestrator:
             await self._move(run, Event.REJECTED, "user declined or did not answer")
         run.pause_reason = None
 
-    async def _timed_tool(self, run: Run, tool: str, call: Awaitable[Any]) -> Any:
-        """Calls to other services (M11) are traced as tool calls too."""
+    async def _timed_tool(
+        self, run: Run, tool: str, call: Awaitable[Any], request: BaseModel | None = None
+    ) -> Any:
+        """Calls to other services (M11) are traced as tool calls too. With `request`, the
+        step records the exact input and output as JSON, so `scripts/replay.py` can re-run
+        the decision later from the recorded agent results (M13 replay)."""
         start = time.perf_counter()
         error: str | None = None
+        result: Any = None
         try:
-            return await call
+            result = await call
+            return result
         except UpstreamError as exc:
             error = str(exc)
             raise
         finally:
             run.budget.charge(Usage(steps=1))
+            recorded = request is not None
             await run.tracer.record(
                 agent="orchestrator",
                 kind="tool_call",
                 tool=tool,
+                input=request.model_dump_json() if request is not None else "",
+                output=result.model_dump_json()
+                if recorded and isinstance(result, BaseModel)
+                else "",
                 latency_ms=int((time.perf_counter() - start) * 1000),
                 error=error,
+                full=recorded,
             )
 
     # ------------------------------------------------------------ Validate
@@ -526,7 +544,9 @@ class Orchestrator:
                 accepted_objections=state["objections"],
                 rubrics_version=agents.rubrics_version,
             )
-            verdict = await self._timed_tool(run, "m11.verdict", self.services.verdict(request))
+            verdict = await self._timed_tool(
+                run, "m11.verdict", self.services.verdict(request), request
+            )
             await self._timed_tool(run, "m2.save_verdict", self.services.save_verdict(verdict))
             try:
                 await self.services.cache_store(state["cache_key"], verdict)

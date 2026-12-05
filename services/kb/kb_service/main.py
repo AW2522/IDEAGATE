@@ -3,6 +3,7 @@
 POST /search        hybrid search; hits are citable EvidenceItems (`card_x#cN`)
 GET  /cards/{id}    one idea card with its chunks
 GET  /stats         freshness and coverage (also exported as Prometheus gauges)
+GET  /drift         drift report: stale sources, fewer new items, verdict shares moved
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from sqlalchemy import create_engine, text
 
 from ideagate_common.schemas import EvidenceItem, Strict
 
+from .drift import drift_report
 from .inference import OnnxEmbedder, OnnxReranker
 from .search import Searcher
 from .settings import Settings
@@ -156,6 +158,12 @@ def stats(store: StoreDep) -> dict[str, Any]:
     result = store.stats(today=today)
     _update_gauges(result, today)
     return result
+
+
+@app.get("/drift")
+def drift(store: StoreDep) -> dict[str, Any]:
+    """Freshness, coverage and verdict-distribution drift (also printed after each ingest)."""
+    return drift_report(store)
 
 
 @app.get("/health")
