@@ -7,6 +7,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 import yaml
 from fastapi.testclient import TestClient
@@ -252,3 +253,81 @@ def test_strip_fence_removes_markdown_wrappers_only() -> None:
     assert strip_fence('```json\n{"score": 3}\n```') == '{"score": 3}'
     assert strip_fence('```{"a": 1}```') == '{"a": 1}'
     assert strip_fence(' {"a": 1} ') == '{"a": 1}'
+
+
+# ------------------------------------------------------------------ M10 role and fallback
+
+
+def test_strict_scorer_raises_instead_of_abstaining() -> None:
+    from scorer_service.scoring import ModelOutputError
+
+    invalid_twice = Scorer(ReplayClient(["{}", "{}"]), RUBRICS, strict=True)
+    unreachable = Scorer(ReplayClient([LLMError("down")]), RUBRICS, strict=True)
+    request = req()
+    with pytest.raises(ModelOutputError, match="invalid model output twice"):
+        run(invalid_twice, request)
+    with pytest.raises(ModelOutputError, match="model failed"):
+        run(unreachable, request)
+    # Valid answers and real abstains are unchanged in strict mode.
+    assert not run(Scorer(ReplayClient([answer()]), RUBRICS, strict=True), req()).score.abstained
+
+
+def test_m10_role_answers_502_on_invalid_output() -> None:
+    strict = Scorer(ReplayClient(["{}", "{}"]), RUBRICS, strict=True)
+    app.dependency_overrides[get_scorer] = lambda: strict
+    try:
+        with TestClient(app) as client:
+            response = client.post("/score", json=req().model_dump(mode="json"))
+            assert response.status_code == 502
+    finally:
+        app.dependency_overrides.clear()
+
+
+def m10_transport(status: int, body: object) -> httpx.MockTransport:
+    import httpx
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/score"
+        return httpx.Response(status, json=body)
+
+    return httpx.MockTransport(handler)
+
+
+def test_m9_uses_m10_first_and_falls_back_to_hosted(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    hosted = Scorer(ReplayClient([answer(score=1)], model="hosted"), RUBRICS)
+    tuned = run(Scorer(ReplayClient([answer(score=5)], model="scorer-lora@v1"), RUBRICS), req())
+    app.dependency_overrides[get_scorer] = lambda: hosted
+    try:
+        with TestClient(app) as client:
+            good = m10_transport(200, tuned.model_dump(mode="json"))
+            monkeypatch.setattr(
+                app.state, "m10", httpx.AsyncClient(base_url="http://m10", transport=good)
+            )
+            body = client.post("/score", json=req().model_dump(mode="json")).json()
+            assert body["score"]["model"] == "scorer-lora@v1"
+            assert hosted.llm.calls == []
+
+            failing = m10_transport(502, {"detail": "invalid"})
+            monkeypatch.setattr(
+                app.state, "m10", httpx.AsyncClient(base_url="http://m10", transport=failing)
+            )
+            body = client.post("/score", json=req().model_dump(mode="json")).json()
+            assert body["score"]["model"] == "hosted"
+            assert "scorer_model_fallbacks_total 1.0" in client.get("/metrics").text
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_m10_role_is_ready_only_when_the_model_is_loaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCORER_MODE", "model")
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9/v1")  # nothing listens there
+    monkeypatch.setenv("LLM_MODEL", "scorer-lora@v1")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with TestClient(app) as client:
+        assert app.state.model_health == "http://127.0.0.1:9/health"
+        # No key: no Authorization header at all ("Bearer " alone is an invalid header value).
+        assert "authorization" not in app.state.scorer.llm.client.headers
+        assert client.get("/ready").status_code == 503
+        assert client.get("/health").status_code == 200

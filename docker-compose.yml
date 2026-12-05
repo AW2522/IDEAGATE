@@ -130,8 +130,28 @@ services:
       ANALYST_URL: http://analyst:8000
       LLM_PRICE_IN_PER_M: "0.075"
       LLM_PRICE_OUT_PER_M: "0.30"
+      # M10 first when it runs: MODEL_URL=http://model:8000 docker compose --profile model up
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_TIMEOUT_SECONDS: "25"
     ports: ["8009:8000"]
     depends_on: [analyst]
+
+  # M10: fine-tuned scorer, two containers like the Kubernetes pod (k8s/model.yaml).
+  # Off by default (about 1.1 GB of RAM): start it with `--profile model`.
+  model-llama:
+    profiles: [model]
+    build: { context: ., dockerfile: services/model/Dockerfile }
+  model:
+    profiles: [model]
+    build: { context: ., dockerfile: services/scorers/Dockerfile }
+    environment:
+      SCORER_MODE: model
+      LLM_BASE_URL: http://model-llama:8000/v1
+      LLM_MODEL: scorer-lora@v1
+      LLM_TIMEOUT_SECONDS: "120"
+      ANALYST_URL: http://analyst:8000
+    ports: ["8010:8000"]
+    depends_on: [model-llama]
 
   # M12: critic (claim check) and input rail.
   critic:

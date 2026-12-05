@@ -187,12 +187,34 @@ versioned rubric in `rubrics/` (anchors 0-5, one worked example per level, its f
 0.7 x the hosted model's score + 0.3 x a feature score computed by fixed rules, and it must cite
 retrieved evidence ids; with no evidence, invalid output twice or only invented ids, the scorer
 abstains (ADR 0010). The model is set by `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`
-(Groq `openai/gpt-oss-20b` now; the fine-tuned M10 container later, same API).
+(Groq `openai/gpt-oss-20b`). With `MODEL_URL` set, M9 asks the fine-tuned M10 first and uses
+the hosted model only when M10 fails or is too slow.
 
 ```bash
 curl localhost:8009/rubrics                               # set version and rubric tags
 curl -X POST localhost:8009/score -H 'content-type: application/json' -d @request.json
 ```
+
+## Fine-tuned scoring model (M10, M10t)
+
+Qwen2.5-1.5B-Instruct fine-tuned with QLoRA on our own scoring data, served on CPU by llama.cpp
+(ADR 0013). The data, the training notebook, the settings and the comparison are in `finetune/`;
+the weights are the release asset `model-scorer-v1`, downloaded and checked by sha256 when the
+image is built.
+
+```bash
+python finetune/build_dataset.py --ideas 60          # draft labels (needs compose kb + Groq key)
+python finetune/splits.py show --split test           # check the test rows; decisions in data/review.json
+python finetune/splits.py export                      # train / val / test JSONL, split by idea
+# train: run finetune/train.ipynb on Kaggle or Colab (GPU T4); it exports GGUF q4_k_m
+python finetune/evaluate.py --model base=8091 --model finetuned=8092 --model hosted
+MODEL_URL=http://model:8000 docker compose --profile model up -d   # M10 beside the stack
+```
+
+The M10 pod runs llama.cpp (localhost only) and the scorer image in its model role
+(`SCORER_MODE=model`), which answers `POST /score`, `/health` and `/ready` (ready once the model
+is loaded); invalid output twice answers 502 and M9 falls back to the hosted model
+(`scorer_model_fallbacks_total`). Results: `finetune/results/comparison.md`.
 
 
 ## Critic and guardrails (M12)

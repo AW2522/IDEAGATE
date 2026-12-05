@@ -1,0 +1,86 @@
+# M10 Scoring Model: the fine-tuned 1.5B scorer (QLoRA, merged, GGUF q4_k_m) on CPU.
+# Two containers in one pod (Project Guide 6.2: POST /score, /health, /ready):
+#   llama     llama.cpp server with the model, listening on localhost:8080 only;
+#   api       the M9 scorer image in its M10 role (SCORER_MODE=model): POST /score builds the
+#             same rubric prompt, validates the JSON, retries once, answers 502 when the
+#             output is still invalid; /ready is 200 only once the model is loaded.
+# M9 (scorers) calls this Service first and falls back to the hosted model on any error.
+# No internet: the pod has no egress rule beyond the namespace and DNS (network-policy.yaml).
+# Requests from measurement: llama.cpp with the model loaded used 1.03 GiB (docker stats).
+apiVersion: v1
+kind: Service
+metadata:
+  name: model
+  namespace: idea-validator
+  labels: { app: model }
+spec:
+  selector: { app: model }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # two copies of a 1 GiB model do not fit a small node during a rollout
+  selector: { matchLabels: { app: model } }
+  template:
+    metadata: { labels: { app: model } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: llama
+          image: ideagate-model:dev
+          imagePullPolicy: IfNotPresent
+          args: ["-m", "/models/scorer.gguf", "--host", "127.0.0.1", "--port", "8080",
+                 "--ctx-size", "4096", "--threads", "2", "--parallel", "1",
+                 "--alias", "scorer-lora@v1"]
+          startupProbe: # loading the weights takes a while on a slow disk
+            exec: { command: ["curl", "-sf", "http://127.0.0.1:8080/health"] }
+            timeoutSeconds: 3
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec: { command: ["curl", "-sf", "http://127.0.0.1:8080/health"] }
+            timeoutSeconds: 5
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 250m, memory: 1100Mi }
+            limits: { cpu: "2", memory: 1536Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+        - name: api
+          image: ideagate-scorers:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env: # explicit, not app-config: that holds MODEL_URL, which would point at itself
+            - { name: SCORER_MODE, value: model }
+            - { name: LLM_BASE_URL, value: "http://127.0.0.1:8080/v1" }
+            - { name: LLM_MODEL, value: scorer-lora@v1 }
+            - { name: LLM_TIMEOUT_SECONDS, value: "120" }
+            - { name: RUBRICS_DIR, value: /rubrics }
+            - { name: ANALYST_URL, value: "http://analyst:8000" }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 80Mi }
+            limits: { cpu: 250m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: rubrics, mountPath: /rubrics, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: rubrics
+          configMap: { name: rubrics }
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }

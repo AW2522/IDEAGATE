@@ -96,17 +96,53 @@ def _profile_block(p: StudentProfile) -> str:
     )
 
 
+def build_prompt(
+    rubric_text: str, req: ScoreRequest, features: dict[str, float]
+) -> tuple[str, str]:
+    """The exact system and user messages of one score. Shared by M9, the fine-tuning
+    dataset (M10t) and the fine-tuned model (M10), so all three see the same format."""
+    system = SYSTEM.format(rubric=rubric_text)
+    user = (
+        f"IDEA: {' '.join(req.idea_text.split())}\n"
+        f"STUDENT: {_profile_block(req.profile)}\n"
+        f"FEATURES: {json.dumps(features)}\n"
+        f"EVIDENCE:\n{_evidence_block(req.evidence[:MAX_EVIDENCE])}"
+    )
+    return system, user
+
+
+@dataclass
+class _Usage:
+    """Tokens and attempts of one score, kept even when the model fails."""
+
+    tokens_in: int = 0
+    tokens_out: int = 0
+    attempts: int = 0
+
+
+class ModelOutputError(Exception):
+    """Strict mode (M10): the model failed or answered invalid JSON twice. M10 answers 502,
+    so M9 scores with the hosted model instead (Project Guide 6.2)."""
+
+
 class Scorer:
-    def __init__(self, llm: LLMClient, rubrics: RubricSet, prices: Prices | None = None) -> None:
+    def __init__(
+        self,
+        llm: LLMClient,
+        rubrics: RubricSet,
+        prices: Prices | None = None,
+        strict: bool = False,
+    ) -> None:
         self.llm = llm
         self.rubrics = rubrics
         self.prices = prices or Prices()
+        self.strict = strict
 
     async def score(self, req: ScoreRequest, niche: NicheSignal | None = None) -> ScoreResponse:
         rubric = self.rubrics.rubrics[req.dimension]
         niche = niche or NicheSignal()
         features = compute(req.dimension, req.idea_text, req.profile, req.evidence, niche)
-        tokens_in = tokens_out = attempts = 0
+        usage = _Usage()
 
         def abstain(reason: str) -> ScoreResponse:
             return self._response(
@@ -115,40 +151,20 @@ class Scorer:
                     reason=reason[:500], rubric_version=rubric.tag, model=self.llm.model,
                     abstained=True,
                 ),
-                tokens_in, tokens_out, attempts,
+                usage.tokens_in, usage.tokens_out, usage.attempts,
             )  # fmt: skip
 
         if not req.evidence:
             return abstain("no evidence retrieved: nothing to cite")
         known = {e.evidence_id for e in req.evidence[:MAX_EVIDENCE]}
-        system = SYSTEM.format(rubric=rubric.prompt_text())
-        user = (
-            f"IDEA: {' '.join(req.idea_text.split())}\n"
-            f"STUDENT: {_profile_block(req.profile)}\n"
-            f"FEATURES: {json.dumps(features)}\n"
-            f"EVIDENCE:\n{_evidence_block(req.evidence[:MAX_EVIDENCE])}"
-        )
-        answer: ModelScore | None = None
-        problem = ""
-        for _ in range(2):  # one retry on invalid output
-            attempts += 1
-            try:
-                done: Completion = await self.llm.complete(system, user, MAX_TOKENS)
-            except LLMError as exc:
-                return abstain(f"model failed: {exc}")
-            tokens_in += done.tokens_in
-            tokens_out += done.tokens_out
-            try:
-                answer = _parse(done.text)
-                break
-            except (ValueError, ValidationError) as exc:
-                problem = type(exc).__name__
-                user += (
-                    "\n\nYour previous reply was not valid JSON in the required schema. "
-                    "Reply with the JSON object only."
-                )
-        if answer is None:
-            return abstain(f"invalid model output twice ({problem})")
+        system, user = build_prompt(rubric.prompt_text(), req, features)
+        try:
+            answer = await self._ask(system, user, usage)
+        except ModelOutputError as exc:
+            if self.strict:  # M10: let M9 fall back to the hosted model
+                raise
+            return abstain(str(exc))
+        tokens_in, tokens_out, attempts = usage.tokens_in, usage.tokens_out, usage.attempts
         cited = sorted({i for i in answer.evidence_ids if i in known})
         if answer.abstain or not cited:
             why = "model abstained" if answer.abstain else "model cited no retrieved evidence"
@@ -169,6 +185,28 @@ class Scorer:
             ),
             tokens_in, tokens_out, attempts,
         )  # fmt: skip
+
+    async def _ask(self, system: str, user: str, usage: _Usage) -> ModelScore:
+        """The model's answer in the schema; one retry on invalid output, then
+        ModelOutputError (also when the model cannot be reached)."""
+        problem = ""
+        for _ in range(2):
+            usage.attempts += 1
+            try:
+                done: Completion = await self.llm.complete(system, user, MAX_TOKENS)
+            except LLMError as exc:
+                raise ModelOutputError(f"model failed: {exc}") from exc
+            usage.tokens_in += done.tokens_in
+            usage.tokens_out += done.tokens_out
+            try:
+                return _parse(done.text)
+            except (ValueError, ValidationError) as exc:
+                problem = type(exc).__name__
+                user += (
+                    "\n\nYour previous reply was not valid JSON in the required schema. "
+                    "Reply with the JSON object only."
+                )
+        raise ModelOutputError(f"invalid model output twice ({problem})")
 
     def _response(
         self, score: DimensionScore, t_in: int, t_out: int, attempts: int

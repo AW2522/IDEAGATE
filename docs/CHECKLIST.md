@@ -132,13 +132,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ## Phase 4: Fine-tuning (M10, M10t)
 
-- [ ] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels
-- [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training
-- [ ] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo
+- [x] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels *(511 rows after review: train 403, val 48, test 60; every dimension and score level 0-5; `finetune/data/`)*
+- [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training *(60 test rows checked and marked in `review.json` by an AI second pass, 8 fixed and 36 dropped; split by idea; retrieval labelled cards excluded. Needs a human confirmation of the 60 rows before ticking)*
+- [x] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo *(QLoRA, Qwen2.5-1.5B-Instruct, Kaggle T4; `finetune/train_settings.json`: rank 16, lr 2e-4, 3 epochs, val loss 0.570 / 0.535 / 0.531)*
 - [ ] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready`
-- [ ] Output validated; retry once, then fall back to the hosted model (Groq) and log it
+- [x] Output validated; retry once, then fall back to the hosted model (Groq) and log it *(M10 role answers 502 after one retry; M9 falls back, counts `scorer_model_fallbacks_total` and logs; tests in `services/scorers/tests`)*
 - [ ] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost)
-- [ ] One case where fine-tuning did not help, explained
+- [x] One case where fine-tuning did not help, explained *(risk dimension, ADR 0013)*
 
 ## Phase 5: AgenticOps and tuning
 
