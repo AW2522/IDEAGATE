@@ -13,6 +13,8 @@
 .env.*
 docs
 eval
+# ...except the frozen retrieval set, which the evaluation image (eval/Dockerfile) bakes in.
+!eval/retrieval
 data
 models
 k8s

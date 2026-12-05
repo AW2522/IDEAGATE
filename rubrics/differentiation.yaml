@@ -1,0 +1,20 @@
+dimension: differentiation
+version: 1
+scale: 0-5  # higher is better for the student
+question: Does the idea do something clearly different from the retrieved products?
+anchors:
+  5: A clear, specific difference (user, job, channel or method) that no retrieved product has.
+  4: A clear difference that one retrieved product partly shares.
+  3: A modest difference, e.g. a narrower audience or a better workflow.
+  2: Mostly the same as an existing product, with small extras.
+  1: A copy of a retrieved product with a different name.
+  0: Identical to a retrieved product for the same user.
+features: [max_overlap, n_similar]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - { level: 5, input: "Offline-first clinic queue app for areas without internet; retrieved queues all need cloud", expected: { score: 5 } }
+  - { level: 4, input: "Code review bot for student assignments; one product reviews pull requests generally", expected: { score: 4 } }
+  - { level: 3, input: "Expense splitter for hostel residents; general splitters exist", expected: { score: 3 } }
+  - { level: 2, input: "To-do app with dark mode", expected: { score: 2 } }
+  - { level: 1, input: "Another URL shortener", expected: { score: 1 } }
+  - { level: 0, input: "Same features and users as a retrieved product", expected: { score: 0 } }

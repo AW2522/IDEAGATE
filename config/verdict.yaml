@@ -1,14 +1,16 @@
 # Verdict Engine (M11) rules. Loaded from a ConfigMap on Kubernetes.
 # Starting values from Project Description Section 5.3. Tuned per Guide Section 10:
 # every change bumps `version` and must be followed by a re-run of the evaluation.
-version: w1
+# w2 (2026-12-05): floor 1.5 -> 2.0 and min_confidence 0.5 -> 0.6 after the labelled-set
+# evaluation (eval/verdict/results.md): 2 false GOs -> 0, 26/28 -> 28/28 correct.
+version: w2
 
 thresholds:
   T_go: 70
   T_no: 50
-  floor: 1.5          # applies to the first five dimensions (not learning)
+  floor: 2.0          # applies to the first five dimensions (not learning); w1: 1.5
 
-min_confidence: 0.5   # below this the verdict is INSUFFICIENT_EVIDENCE
+min_confidence: 0.6   # below this the verdict is INSUFFICIENT_EVIDENCE; w1: 0.5
 
 evidence_gate:
   min_sources: 3

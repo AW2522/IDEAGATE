@@ -101,3 +101,50 @@ def test_list_runs_of_a_user(client: TestClient) -> None:
 def test_health_and_ready(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get("/ready").json() == {"status": "ready"}
+
+
+def test_dashboard_sums_up_the_recent_runs(client: TestClient) -> None:
+    start(client)
+    steps = [
+        step(0, agent="orchestrator", kind="decision", tool="m2.cache", output="cache miss"),
+        step(1, agent="guard", kind="tool_call", output="allowed", latency_ms=40),
+        step(2, latency_ms=900, model="scorer-lora@v1", cost_usd=0.0),
+        step(3, agent="scorer.demand_pain", latency_ms=1500, model="gpt-oss-20b", cost_usd=0.004),
+        step(4, agent="scorer.learning", error="timeout after 30s", latency_ms=30000),
+        step(5, agent="scorer.learning", retries=1, latency_ms=700, model="gpt-oss-20b"),
+        step(6, agent="orchestrator", kind="decision", output="needs_approval: steps 12 > 10"),
+        step(7, agent="orchestrator", kind="decision", output="scoring: user approved one more"),
+    ]
+    for s in steps:
+        assert client.post(f"/runs/{RUN}/steps", json=s).status_code == 204
+    client.patch(f"/runs/{RUN}", json={"status": "done", "latency_ms": 5000})
+
+    d = client.get("/dashboard").json()
+    assert d["runs"] == 1
+    assert d["runs_by_workflow_and_status"] == {"validate:done": 1}
+    assert d["cost_per_verdict_usd"] == pytest.approx(0.004)
+    assert d["cache_hit_rate"] == 0.0
+    assert d["latency_ms_per_agent"]["scorer.learning"]["calls"] == 2
+    assert "orchestrator" not in d["latency_ms_per_agent"]
+    assert d["fallbacks"] == {
+        "failed_attempts": 1,
+        "recovered_by_retry": 1,
+        "scores_from_fine_tuned_model": 1,
+        "scores_from_hosted_model": 2,
+        "hosted_share": 0.667,
+    }
+    assert d["approvals"] == {"asked": 1, "approved": 1, "declined": 0}
+    assert d["blocked_injections"] == 0
+
+    page = client.get("/dashboard.html")
+    assert page.status_code == 200
+    assert "scorer.learning" in page.text and "<script" not in page.text
+
+
+def test_dashboard_counts_blocked_input_and_is_empty_without_runs(client: TestClient) -> None:
+    empty = client.get("/dashboard").json()
+    assert empty["runs"] == 0 and empty["cost_per_verdict_usd"] is None
+    start(client)
+    blocked = step(0, agent="guard", kind="tool_call", output="blocked: prompt injection")
+    client.post(f"/runs/{RUN}/steps", json=blocked)
+    assert client.get("/dashboard").json()["blocked_injections"] == 1

@@ -7,7 +7,9 @@ and for runs: gateway -> orchestrator (M3) -> M2, verdict engine (M11), traces (
 
 from __future__ import annotations
 
+import io
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -68,8 +70,8 @@ def wait_ready(base: str, seconds: int = 90) -> None:
 
 
 def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
-    wanted = set(states) | {"done", "failed", "cancelled"}
-    deadline = time.monotonic() + 60
+    wanted = set(states) | {"done", "failed", "cancelled", "needs_approval"}
+    deadline = time.monotonic() + 900  # Discover: debate + one Validate per idea
     while True:
         code, run = call(f"{api}/runs/{run_id}", token=token)
         if code == 200 and run["state"] in wanted:
@@ -79,8 +81,11 @@ def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
         time.sleep(0.5)
 
 
-def main(base: str) -> int:
+def main(base: str) -> None:
+    """Each check exits with status 1 on failure (expect), so reaching the end means passed."""
     wait_ready(base)
+    if isinstance(sys.stdout, io.TextIOWrapper):  # titles may hold characters cp1252 lacks
+        sys.stdout.reconfigure(errors="replace")
     api = f"{base}/api"
 
     code, html = call(f"{base}/")
@@ -126,6 +131,11 @@ def main(base: str) -> int:
     code, _ = call(f"{api}/runs/{run['run_id']}/approval", "POST", {"approve": True}, token)
     expect("approve more budget", code == 200, code)
     run = wait_run(api, run["run_id"], token)
+    for _ in range(3):  # real model calls may use more than estimated: approve each pause
+        if run["state"] != "needs_approval":
+            break
+        call(f"{api}/runs/{run['run_id']}/approval", "POST", {"approve": True}, token)
+        run = wait_run(api, run["run_id"], token)
     verdict = (run.get("result") or {}).get("verdict", {})
     expect("run finished with a verdict", run["state"] == "done", verdict.get("verdict"))
     code, body = call(f"{api}/ideas/{idea_id}/versions/1/verdict", token=token)
@@ -133,19 +143,26 @@ def main(base: str) -> int:
     code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
     expect("trace stored", code == 200 and len(trace["steps"]) > 10, f"{len(trace['steps'])} steps")
 
+    if os.environ.get("SMOKE_SKIP_DISCOVER") == "1":
+        # CI: a Discover run makes ~50 model calls; the free tier's daily quota is shared.
+        print("skip   discover run (SMOKE_SKIP_DISCOVER=1)")
+        print("END-TO-END SMOKE TEST PASSED")
+        return
+
     # M3 + M4 + M5: a Discover run; the scouts query the public sources through M5.
     code, run = call(f"{api}/runs/discover", "POST", {}, token)
     expect("start discover run", code == 202, run.get("run_id"))
     run = wait_run(api, run["run_id"], token)
     ideas = (run.get("result") or {}).get("ideas", [])
     expect("discover finished with ideas", run["state"] == "done" and ideas, f"{len(ideas)} ideas")
+    ranked = [f"{i.get('verdict')} {i.get('score')}: {i['title']}" for i in ideas]
+    expect("ideas validated and ranked", all(i.get("verdict") for i in ideas), ranked)
     code, trace = call(f"{api}/runs/{run['run_id']}/trace", token=token)
     scouts = [s for s in trace["steps"] if str(s.get("tool") or "").startswith("scout.")]
     expect("scouts ran", code == 200 and len(scouts) == 3, [s.get("output") for s in scouts])
 
     print("END-TO-END SMOKE TEST PASSED")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(local_base(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080")))
+    main(local_base(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"))

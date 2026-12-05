@@ -1,0 +1,20 @@
+dimension: learning
+version: 1
+scale: 0-5  # higher is better for the student
+question: How much useful, demonstrable skill will this team gain for its goal?
+anchors:
+  5: Several valuable new skills that match the goal and can be shown in a demo or portfolio.
+  4: Two new skills that match the goal.
+  3: One new skill, or useful depth in known skills.
+  2: Mostly repeats what the team already knows.
+  1: Little to learn, or the learning does not fit the goal.
+  0: Nothing to learn and nothing to show.
+features: [new_skills, skill_overlap, goal_portfolio]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - { level: 5, input: "Portfolio goal; RAG app with deployment on Kubernetes, team knows only Python", expected: { score: 5 } }
+  - { level: 4, input: "Course project; first React + REST app", expected: { score: 4 } }
+  - { level: 3, input: "Adds WebSockets to a known stack", expected: { score: 3 } }
+  - { level: 2, input: "Another CRUD app in the same stack", expected: { score: 2 } }
+  - { level: 1, input: "Startup goal; no-code landing page", expected: { score: 1 } }
+  - { level: 0, input: "Copy a tutorial line by line", expected: { score: 0 } }

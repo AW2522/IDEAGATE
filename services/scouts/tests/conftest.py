@@ -51,12 +51,14 @@ class FakeTools:
 
     answers: dict[str, Answer] = field(default_factory=dict)
     calls: list[tuple[str, dict[str, object]]] = field(default_factory=list)
+    run_ids: list[str | None] = field(default_factory=list)
     sleeps: list[float] = field(default_factory=list)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         source = request.url.path.rsplit("/", 1)[-1]
         body = json.loads(request.content)
         self.calls.append((source, body))
+        self.run_ids.append(request.headers.get("x-run-id"))
         answer = self.answers.get(source)
         return answer(body) if answer else httpx.Response(502, json={"detail": "no route"})
 

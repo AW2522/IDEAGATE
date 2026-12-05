@@ -169,4 +169,4 @@ def test_without_redis_nothing_is_fetched(env: Env) -> None:
 
 def test_health_and_ready(env: Env) -> None:
     assert env.client.get("/health").json() == {"status": "ok"}
-    assert env.client.get("/ready").json()["config_version"] == "t1"
+    assert env.client.get("/ready").json()["config_version"] == "t2"

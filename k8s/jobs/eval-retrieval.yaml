@@ -1,0 +1,37 @@
+# Nightly evaluation (Project Guide 7 and 8.2): the retrieval quality gate as a Job.
+# Not part of the Kustomization (it must not run on every deploy): the Jenkins pipeline
+# applies it on the nightly build with the commit's image tag and fails if the gate fails.
+# It creates a throwaway database next to the real one, so production data is not touched.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval-retrieval
+  namespace: idea-validator
+  labels: { app: eval-retrieval }
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata: { labels: { app: eval-retrieval } }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false # the Job never talks to the Kubernetes API
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: eval
+          image: ideagate-eval:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: MODEL_THREADS, value: "2" }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+          resources:
+            requests: { cpu: 100m, memory: 384Mi, ephemeral-storage: 64Mi }
+            limits: { cpu: 1500m, memory: 1Gi, ephemeral-storage: 128Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }

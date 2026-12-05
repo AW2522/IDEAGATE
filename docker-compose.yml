@@ -78,8 +78,12 @@ services:
       TRACES_URL: http://traces:8000
       SCOUTS_URL: http://scouts:8000
       KB_URL: http://kb:8000
+      SCORERS_URL: http://scorers:8000
+      CRITIC_URL: http://critic:8000
+      ANALYST_URL: http://analyst:8000
+      GENERATOR_URL: http://generator:8000
     ports: ["8003:8000"]
-    depends_on: [profiles, verdict, traces, scouts, kb]
+    depends_on: [profiles, verdict, traces, scouts, kb, scorers, critic, analyst, generator]
 
   # M5: tool layer, the only service that reaches the internet (allow-list in config/tools.yaml).
   tools:
@@ -107,6 +111,69 @@ services:
     env_file: .env              # DATABASE_URL
     ports: ["8006:8000"]
     depends_on: [profiles]
+
+  # M7 niches, trends and gaps. Run an analysis with
+  #   docker compose run --rm analyst python -m analyst_service.analyze
+  analyst:
+    build: { context: ., dockerfile: services/analyst/Dockerfile }
+    env_file: .env              # DATABASE_URL
+    environment:
+      KB_URL: http://kb:8000
+    ports: ["8007:8000"]
+    depends_on: [profiles, kb]
+
+  # M9: rubric scorers. Calls the hosted model (LLM_* in .env) and M7 for the trend feature.
+  scorers:
+    build: { context: ., dockerfile: services/scorers/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      ANALYST_URL: http://analyst:8000
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+      # M10 first when it runs: MODEL_URL=http://model:8000 docker compose --profile model up
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_TIMEOUT_SECONDS: "25"
+    ports: ["8009:8000"]
+    depends_on: [analyst]
+
+  # M10: fine-tuned scorer, two containers like the Kubernetes pod (k8s/model.yaml).
+  # Off by default (about 1.1 GB of RAM): start it with `--profile model`.
+  model-llama:
+    profiles: [model]
+    build: { context: ., dockerfile: services/model/Dockerfile }
+  model:
+    profiles: [model]
+    build: { context: ., dockerfile: services/scorers/Dockerfile }
+    environment:
+      SCORER_MODE: model
+      LLM_BASE_URL: http://model-llama:8000/v1
+      LLM_MODEL: scorer-lora@v1
+      LLM_TIMEOUT_SECONDS: "120"
+      ANALYST_URL: http://analyst:8000
+    ports: ["8010:8000"]
+    depends_on: [model-llama]
+
+  # M12: critic (claim check) and input rail.
+  critic:
+    build: { context: ., dockerfile: services/critic/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8012:8000"]
+
+  # M8: idea generator (Gap Analyst, Ideator, Skeptic debate; the M12 critic checks objections).
+  generator:
+    build: { context: ., dockerfile: services/generator/Dockerfile }
+    env_file: .env              # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+    environment:
+      ANALYST_URL: http://analyst:8000
+      KB_URL: http://kb:8000
+      CRITIC_URL: http://critic:8000
+      LLM_PRICE_IN_PER_M: "0.075"
+      LLM_PRICE_OUT_PER_M: "0.30"
+    ports: ["8008:8000"]
+    depends_on: [analyst, kb, critic]
 
 volumes:
   pgdata:

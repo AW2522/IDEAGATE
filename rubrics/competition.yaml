@@ -1,0 +1,20 @@
+dimension: competition
+version: 1
+scale: 0-5  # higher is better for the student: less crowded
+question: How crowded is the space with products that already do this for the same user?
+anchors:
+  5: No retrieved product serves the same user with the same core job.
+  4: One or two small or inactive products overlap partly.
+  3: A few active products overlap; room remains in a sub-segment.
+  2: Many active products overlap; the niche is busy.
+  1: Strong, funded products cover the same job for the same user.
+  0: A dominant product already does exactly this; the niche is saturated.
+features: [n_similar, niche_size, niche_saturated]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - { level: 5, input: "Lab-equipment booking for university labs; evidence shows only generic room bookers", expected: { score: 5 } }
+  - { level: 4, input: "Thesis citation checker; one abandoned GitHub repo", expected: { score: 4 } }
+  - { level: 3, input: "Study-group finder; three small apps, none for one campus", expected: { score: 3 } }
+  - { level: 2, input: "AI note-taker; many launches on HN and YC", expected: { score: 2 } }
+  - { level: 1, input: "Team chat app; several YC-funded products", expected: { score: 1 } }
+  - { level: 0, input: "Web search engine for everyone", expected: { score: 0 } }

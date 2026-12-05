@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import Field
 from sqlalchemy import create_engine, text
@@ -71,9 +71,15 @@ class OnDemandOut(Strict):
 
 
 @app.post("/scout/{source}")
-async def scout_now(source: Source, body: OnDemandIn, scout: ScoutDep) -> OnDemandOut:
+async def scout_now(
+    source: Source,
+    body: OnDemandIn,
+    scout: ScoutDep,
+    x_run_id: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,64}$")] = None,
+) -> OnDemandOut:
+    """X-Run-Id (the user's run) is passed on to M5, which charges it to the run budget."""
     query = ScoutQuery(query=body.query, limit=body.limit, days=body.days)
-    report, items = await scout.run(source, [query])
+    report, items = await scout.run(source, [query], x_run_id)
     if not report.ok:
         raise HTTPException(502, "; ".join(report.errors))
     return OnDemandOut(report=report, items=items)

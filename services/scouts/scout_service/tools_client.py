@@ -39,14 +39,18 @@ class ToolsClient:
         self.max_wait = max_wait_seconds
         self.sleep = sleep
 
-    async def connector(self, source: Source, query: ScoutQuery) -> Batch:
+    async def connector(
+        self, source: Source, query: ScoutQuery, run_id: str | None = None
+    ) -> Batch:
         """One connector call. A 429 from M5 (the source's rate limit is used up) is
         retried after its Retry-After, if that wait is short; M5 itself already retries
-        the source's own errors, so other failures are final."""
+        the source's own errors, so other failures are final. With `run_id`, M5 charges
+        the call to that run's budget (its 429 has a long Retry-After: not retried)."""
+        headers = {"X-Run-Id": run_id} if run_id else None
         for attempt in range(1, self.attempts + 1):
             try:
                 response = await self.client.post(
-                    f"/connectors/{source.value}", json=query.model_dump()
+                    f"/connectors/{source.value}", json=query.model_dump(), headers=headers
                 )
             except httpx.HTTPError as exc:
                 raise ToolsError(f"M5 unreachable: {type(exc).__name__}") from exc

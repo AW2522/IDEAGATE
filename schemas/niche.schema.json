@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "Trend": {
+      "enum": [
+        "rising",
+        "flat",
+        "saturated"
+      ],
+      "title": "Trend",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A named cluster of idea cards with its trend (M7).",
+  "properties": {
+    "id": {
+      "pattern": "^niche_[a-f0-9]{8}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "keywords": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Keywords",
+      "type": "array"
+    },
+    "size": {
+      "description": "Cards in the niche",
+      "minimum": 0,
+      "title": "Size",
+      "type": "integer"
+    },
+    "trend": {
+      "$ref": "#/$defs/Trend"
+    },
+    "trend_slope": {
+      "description": "Change in share per month, relative to its mean",
+      "title": "Trend Slope",
+      "type": "number"
+    },
+    "growth": {
+      "description": "Share growth over the trend window (0.3 = +30%)",
+      "title": "Growth",
+      "type": "number"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "keywords",
+    "size",
+    "trend",
+    "trend_slope",
+    "growth"
+  ],
+  "title": "Niche",
+  "type": "object"
+}

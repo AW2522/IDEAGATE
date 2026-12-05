@@ -1,0 +1,60 @@
+# M8 Idea Generator: POST /generate runs the Gap Analyst, Ideator and Skeptic debate (at
+# most 3 rounds) with M7 gaps, M6 search and the M12 claim check. The Ideator and Skeptic
+# call the hosted model: narrow egress rule generator-to-internet (HTTPS, public addresses).
+apiVersion: v1
+kind: Service
+metadata:
+  name: generator
+  namespace: idea-validator
+  labels: { app: generator }
+spec:
+  selector: { app: generator }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: generator
+  namespace: idea-validator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector: { matchLabels: { app: generator } }
+  template:
+    metadata: { labels: { app: generator } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: generator
+          image: ideagate-generator:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - name: LLM_API_KEY
+              valueFrom: { secretKeyRef: { name: app-secrets, key: LLM_API_KEY } }
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            timeoutSeconds: 3
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 25m, memory: 80Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }

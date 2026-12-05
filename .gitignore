@@ -52,3 +52,4 @@ ci/jenkins/update-center*.json
 
 # ONNX models fetched by scripts/fetch_models.py (CI retrieval gate, local runs)
 .models/
+docs/report/report.html

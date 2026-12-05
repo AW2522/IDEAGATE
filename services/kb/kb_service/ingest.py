@@ -5,7 +5,8 @@
 
 Safe to repeat: a card's id comes from its source item, so a re-run updates cards
 instead of adding new ones, and a card whose content hash is unchanged is not embedded
-again. Prints one JSON report; exits 1 if the run failed (the CronJob then shows it).
+again. Prints one JSON report, then the drift report (kb_service.drift) on a second line;
+exits 1 if the run failed (the CronJob then shows it). Drift alerts do not fail the run.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from prometheus_client import Counter
 from sqlalchemy import create_engine
 
 from .cards import CardDraft, build
+from .drift import drift_report
 from .inference import Embedder, OnnxEmbedder
 from .settings import Settings
 from .store import KbStore
@@ -113,20 +115,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     engine = create_engine(settings.database_url, pool_pre_ping=True)
     try:
         embedder = OnnxEmbedder(settings.models_dir, threads=settings.threads)
-        report = Ingester(KbStore(engine), embedder).run(full=args.full)
+        store = KbStore(engine)
+        report = Ingester(store, embedder).run(full=args.full)
+        print(
+            json.dumps(
+                {
+                    "run_id": report.run_id,
+                    "full": report.full,
+                    "since": report.since,
+                    **report.counts,
+                    "error": report.error,
+                }
+            ),
+            flush=True,
+        )
+        if report.ok:
+            print(json.dumps({"drift_report": drift_report(store)}))
     finally:
         engine.dispose()
-    print(
-        json.dumps(
-            {
-                "run_id": report.run_id,
-                "full": report.full,
-                "since": report.since,
-                **report.counts,
-                "error": report.error,
-            }
-        )
-    )
     return 0 if report.ok else 1
 
 

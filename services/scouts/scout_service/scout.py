@@ -44,7 +44,7 @@ class Scout:
         self.snapshot_dir = snapshot_dir
 
     async def run(
-        self, source: Source, queries: Sequence[ScoutQuery]
+        self, source: Source, queries: Sequence[ScoutQuery], run_id: str | None = None
     ) -> tuple[ScoutReport, list[SourceItem]]:
         """Queries run one after another (they share the source's rate limit anyway).
         A failed query is reported and the others still count: partial data is saved."""
@@ -55,7 +55,7 @@ class Scout:
             errors.append("no queries configured for this source")
         for query in queries:
             try:
-                batch = await self.tools.connector(source, query)
+                batch = await self.tools.connector(source, query, run_id)
             except ToolsError as exc:
                 errors.append(f"query {query.query or '(default listing)'!r}: {exc}")
                 continue

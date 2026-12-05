@@ -181,3 +181,19 @@ def test_config_path_comes_from_the_environment_in_containers(
 
     monkeypatch.setenv("SCOUTS_CONFIG", str(tmp_path / "mounted.yaml"))
     assert config_path() == tmp_path / "mounted.yaml"
+
+
+def test_the_run_id_goes_on_to_m5_and_a_used_budget_is_final(
+    api: TestClient, tools: FakeTools
+) -> None:
+    tools.answers["hn"] = lambda _: batch([item(Source.HN, "9", "Study planner")])
+    headers = {"X-Run-Id": "run_0123456789ab"}
+    assert api.post("/scout/hn", json={}, headers=headers).status_code == 200
+    assert tools.run_ids[-1] == "run_0123456789ab"
+
+    used = httpx.Response(429, json={"detail": "run budget used"}, headers={"retry-after": "3600"})
+    tools.answers["hn"] = lambda _: used
+    r = api.post("/scout/hn", json={}, headers=headers)
+    assert r.status_code == 502 and "run budget used" in r.json()["detail"]
+    assert tools.sleeps == []  # a one-hour Retry-After is not waited for
+    assert api.post("/scout/hn", json={}, headers={"X-Run-Id": "a b"}).status_code == 422

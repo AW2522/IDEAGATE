@@ -1,0 +1,11 @@
+# The rubric set. Every verdict records this version (VerdictRequest.rubrics_version) and
+# it is part of the verdict cache key. Changing any rubric file means a new set version
+# and a new evaluation run (Project Guide 7, "Prompt and rubric registry").
+version: r1
+dimensions:
+  demand_pain: demand_pain.yaml
+  competition: competition.yaml
+  differentiation: differentiation.yaml
+  feasibility: feasibility.yaml
+  risk: risk.yaml
+  learning: learning.yaml

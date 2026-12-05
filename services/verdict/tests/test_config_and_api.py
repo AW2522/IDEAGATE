@@ -46,7 +46,7 @@ def test_missing_dimension_weight_is_rejected() -> None:
 def test_load_config_reads_a_file(tmp_path: Path) -> None:
     path = tmp_path / "v.yaml"
     path.write_text(yaml.safe_dump(_raw_config()), encoding="utf-8")
-    assert load_config(path).version == "w1"
+    assert load_config(path).version == _raw_config()["version"]
 
 
 # ----------------------------------------------------------------------------- API
@@ -56,7 +56,7 @@ def test_health_and_ready() -> None:
     assert client.get("/health").json() == {"status": "ok"}
     ready = client.get("/ready")
     assert ready.status_code == 200
-    assert ready.json()["config_version"] == "w1"
+    assert ready.json()["config_version"] == _raw_config()["version"]
     assert ready.json()["engine_version"] == "m11@v1"
 
 

@@ -18,10 +18,21 @@ from typing import Generic, TypeVar
 import httpx
 
 from ideagate_common.schemas import (
+    CheckRequest,
+    CheckResponse,
+    Claim,
     Dimension,
     DimensionScore,
+    EstimateRequest,
+    EstimateResponse,
     EvidenceItem,
+    GenerateRequest,
+    GenerateResponse,
     Objection,
+    ScoreRequest,
+    ScoreResponse,
+    ScreenRequest,
+    ScreenResponse,
     StudentProfile,
 )
 from ideagate_common.tracing import StepKind, Usage
@@ -60,6 +71,7 @@ class Agent(ABC, Generic[C, T]):
     kind: StepKind = "llm_call"
     tool: str | None = None
     estimate: Usage = Usage(steps=1)
+    timeout_factor: float = 1.0  # x the policy timeout, for agents that chain model calls
 
     @abstractmethod
     async def run(self, ctx: C) -> AgentOutput[T]: ...
@@ -87,6 +99,8 @@ class Trend:
 class IdeaDraft:
     title: str
     text: str
+    niche: str = ""
+    evidence_ids: tuple[str, ...] = ()
 
 
 @dataclass
@@ -94,6 +108,7 @@ class DiscoverContext:
     profile: StudentProfile
     trends: list[Trend] = field(default_factory=list)
     niches: list[str] = field(default_factory=list)
+    run_id: str = ""  # sent to M4 -> M5 as X-Run-Id: the tool layer's run budget
 
 
 def _seed(*parts: str) -> int:
@@ -163,6 +178,58 @@ class HttpRetriever(Agent[ValidateContext, list[EvidenceItem]]):
             value=items,
             pages=len(items),
             summary=f"{len(items)} evidence items from {sources} sources",
+        )
+
+
+class HttpScorer(Agent[ValidateContext, DimensionScore]):
+    """The real M9 scorer for one dimension: rubric + computed features + model judgment.
+    The service cites retrieved evidence ids or abstains; errors raise, so the runner
+    retries them and a scorer that keeps failing abstains (workflows._scores_or_abstain)."""
+
+    kind: StepKind = "llm_call"
+    # Measured on compose: ~1,450 tokens per score (prompt with rubric + up to 10 quotes).
+    estimate: Usage = Usage(steps=1, tokens=1600, cost_usd=0.0003)
+    timeout_factor: float = 4.0  # may wait out the model's per-minute token limit
+
+    def __init__(self, dimension: Dimension, client: httpx.AsyncClient) -> None:
+        self.dimension = dimension
+        self.name = f"scorer.{dimension.value}"
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[DimensionScore]:
+        body = ScoreRequest(
+            dimension=self.dimension,
+            idea_text=ctx.idea_text[:4000],
+            profile=ctx.profile,
+            evidence=ctx.evidence[:50],
+        )
+        response = await self.client.post("/score", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = ScoreResponse.model_validate(response.json())
+        s = out.score
+        summary = "abstained" if s.abstained else f"score {s.score:.1f}, {len(s.evidence_ids)} ids"
+        return AgentOutput(
+            s, out.tokens_in, out.tokens_out, out.cost_usd, model=s.model, summary=summary
+        )
+
+
+class HttpEstimator(Agent[ValidateContext, float]):
+    """Build effort (person-hours) from M9, for the feasibility gate of M11."""
+
+    name = "estimator"
+    estimate: Usage = Usage(steps=1, tokens=500, cost_usd=0.0001)
+    timeout_factor: float = 4.0
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[float]:
+        body = EstimateRequest(idea_text=ctx.idea_text[:4000], profile=ctx.profile)
+        response = await self.client.post("/estimate", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = EstimateResponse.model_validate(response.json())
+        return AgentOutput(
+            out.hours, out.tokens_in, out.tokens_out, out.cost_usd, summary=f"{out.hours:.0f} hours"
         )
 
 
@@ -237,6 +304,67 @@ class StubCritic(Agent[ValidateContext, list[Objection]]):
         )
 
 
+class StubGuard(Agent[ValidateContext, ScreenResponse]):
+    """Stands in for the M12 input rail: lets every text through unchanged."""
+
+    name = "guard"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m12.screen"
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[ScreenResponse]:
+        out = ScreenResponse(allowed=True, text=ctx.idea_text)
+        return AgentOutput(out, model=STUB_MODEL, summary="allowed (stub)")
+
+
+class HttpGuard(Agent[ValidateContext, ScreenResponse]):
+    """The M12 input rail: screens the idea text before any agent or model sees it."""
+
+    name = "guard"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m12.screen"
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[ScreenResponse]:
+        body = ScreenRequest(text=ctx.idea_text[:4000] or "-", kind="idea")
+        response = await self.client.post("/screen", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = ScreenResponse.model_validate(response.json())
+        summary = "allowed" if out.allowed else "blocked: " + "; ".join(out.reasons)
+        return AgentOutput(out, summary=summary)
+
+
+class HttpCritic(Agent[ValidateContext, list[Objection]]):
+    """The M12 critic: a challenge counts only if the critic finds it supported by the
+    evidence it cites (rules first, then the model). Unsupported claims change nothing."""
+
+    name = "critic"
+    estimate: Usage = Usage(steps=1, tokens=800, cost_usd=0.0002)
+    timeout_factor: float = 3.0
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: ValidateContext) -> AgentOutput[list[Objection]]:
+        if ctx.challenge is None:
+            return AgentOutput([], summary="no objections")
+        c = ctx.challenge
+        body = CheckRequest(
+            claims=[Claim(claim=c.claim, evidence_ids=c.evidence_ids, dimension=c.dimension)],
+            evidence=ctx.evidence[:50],
+        )
+        response = await self.client.post("/check", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = CheckResponse.model_validate(response.json())
+        result = out.results[0]
+        accepted = [c] if result.supported else []
+        summary = ("challenge accepted: " if accepted else "challenge rejected: ") + result.reason
+        return AgentOutput(
+            accepted, out.tokens_in, out.tokens_out, out.cost_usd, summary=summary[:200]
+        )
+
+
 # ------------------------------------------------------------ discover stubs
 
 
@@ -285,7 +413,9 @@ class HttpScout(Agent[DiscoverContext, list[Trend]]):
         topics = ctx.profile.interests or ctx.profile.skills
         query = topics[0] if topics else ""
         response = await self.client.post(
-            f"/scout/{self.source}", json={"query": query, "limit": self.LIMIT, "days": 365}
+            f"/scout/{self.source}",
+            json={"query": query, "limit": self.LIMIT, "days": 365},
+            headers={"X-Run-Id": ctx.run_id} if ctx.run_id else None,
         )
         response.raise_for_status()
         items = response.json()["items"]
@@ -336,6 +466,51 @@ class StubGenerator(Agent[DiscoverContext, list[IdeaDraft]]):
         return AgentOutput(drafts, 800, 300, model=STUB_MODEL, summary=f"{len(drafts)} ideas")
 
 
+class HttpNicheAnalyst(Agent[DiscoverContext, list[str]]):
+    """The real M7: the current gaps (high demand, low supply) by name."""
+
+    name = "niche_analyst"
+    kind: StepKind = "tool_call"
+    tool: str | None = "m7.gaps"
+    estimate: Usage = Usage(steps=1)
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[str]]:
+        response = await self.client.get("/gaps", params={"limit": 10})
+        response.raise_for_status()
+        names = [str(g["niche_name"]) for g in response.json()]
+        return AgentOutput(names, summary=f"{len(names)} gaps: " + "; ".join(names[:3]))
+
+
+class HttpGenerator(Agent[DiscoverContext, list[IdeaDraft]]):
+    """The real M8: Gap Analyst, Ideator, Skeptic and Critic debate (at most 3 rounds).
+    Only ideas that survive with their gap evidence come back."""
+
+    name = "generator"
+    # Measured on compose: about 6,000-12,000 tokens for 3 ideas over 1-2 rounds.
+    estimate: Usage = Usage(steps=1, tokens=10000, cost_usd=0.002)
+    timeout_factor: float = 10.0  # up to 3 rounds of Ideator, Skeptic and Critic calls
+    COUNT = 3
+
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def run(self, ctx: DiscoverContext) -> AgentOutput[list[IdeaDraft]]:
+        body = GenerateRequest(
+            profile=ctx.profile, trends=[t.name[:200] for t in ctx.trends[:30]], count=self.COUNT
+        )
+        response = await self.client.post("/generate", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        out = GenerateResponse.model_validate(response.json())
+        drafts = [
+            IdeaDraft(i.title, i.text, i.niche_name, tuple(i.evidence_ids)) for i in out.ideas
+        ]
+        summary = f"{len(drafts)} ideas survived, {out.dropped} dropped, {out.rounds} round(s)"
+        return AgentOutput(drafts, out.tokens_in, out.tokens_out, out.cost_usd, summary=summary)
+
+
 # ---------------------------------------------------------------- the set
 
 
@@ -347,9 +522,11 @@ class AgentSet:
     scorers: list[Agent[ValidateContext, DimensionScore]]
     estimator: Agent[ValidateContext, float]
     critic: Agent[ValidateContext, list[Objection]]
+    guard: Agent[ValidateContext, ScreenResponse]
     scouts: list[Agent[DiscoverContext, list[Trend]]]
     niche_analyst: Agent[DiscoverContext, list[str]]
     generator: Agent[DiscoverContext, list[IdeaDraft]]
+    rubrics_version: str = STUB_RUBRICS  # the rubric set behind the scorers (cache key)
 
 
 def stub_agents() -> AgentSet:
@@ -358,6 +535,7 @@ def stub_agents() -> AgentSet:
         scorers=[StubScorer(d) for d in Dimension],
         estimator=StubEstimator(),
         critic=StubCritic(),
+        guard=StubGuard(),
         scouts=[StubScout(s) for s in ("hn", "github", "yc")],
         niche_analyst=StubNicheAnalyst(),
         generator=StubGenerator(),

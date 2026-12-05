@@ -1,6 +1,6 @@
 # M5 Tool Layer rules: the only hosts IdeaGate may contact on the internet.
 # Mounted as the `tools-config` ConfigMap on Kubernetes. Bump `version` on every change.
-version: t1
+version: t2
 
 # Used for every host not overriding a value below.
 defaults:
@@ -9,6 +9,13 @@ defaults:
   max_bytes: 2000000         # larger responses are refused
   timeout_seconds: 20
   retries: 3                 # on 429, 5xx and network errors, with exponential back-off
+
+# Per run, when the caller sends X-Run-Id (a user's Discover run): network requests
+# and bytes M5 may spend for it; cache answers are free. Then 429 until the budget ends.
+run_budget:
+  max_requests: 60
+  max_bytes: 40000000        # the YC dataset alone is ~11 MB
+  ttl_seconds: 3600
 
 domains:
   hn.algolia.com: {}         # Hacker News search API
