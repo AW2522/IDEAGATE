@@ -10,8 +10,8 @@ Per model, one row of the comparison table:
   - latency (median seconds) and cost per score.
 Per-row answers are kept in finetune/results/<model>.jsonl to find where fine-tuning did not help.
 
-    python finetune/evaluate.py --model base=http://localhost:8091/v1 \\
-        --model finetuned=http://localhost:8092/v1 --model hosted
+    python finetune/evaluate.py --model base=8091 --model finetuned=8092 --model hosted
+    python finetune/evaluate.py          # rebuild the tables from the saved rows only
 """
 
 from __future__ import annotations
