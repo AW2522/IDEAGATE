@@ -119,7 +119,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Ideas fit the profile; no renamed copies of existing products *(profile and interests in the prompt and gap choice; Skeptic compares with similar products; survivors are validated)*
 
 ### User stories (Description Section 2)
-- [ ] U1 Sign up, log in, save a profile that changes later recommendations
+- [x] U1 Sign up, log in, save a profile that changes later recommendations *(saving bumps the profile version, which misses the verdict cache; goal weights and hours come from the profile: tests show the same idea GO for a course project and PIVOT for a startup, and NO-GO with fewer hours)*
 - [x] U2 Discover: ranked ideas, each with a verdict and short reason
 - [x] U3 Watch the agents work live (agent, tool calls, spend)
 - [x] U4 Approve or decline an expensive deep search (cost stated, waits)
@@ -185,7 +185,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] One issue per task, linked to its pull request
 - [x] Conventional commits
 - [ ] Both members author and review pull requests
-- [ ] One merge conflict created on purpose and resolved in a pull request (screenshot)
+- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; screenshot still to take)*
 
 ## Submission
 

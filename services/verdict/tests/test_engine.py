@@ -365,3 +365,37 @@ def test_versions_are_recorded(make_request: MakeRequest, config: VerdictConfig)
     assert v.versions.engine == "m11@v1"
     assert v.versions.rubrics == "r5"
     assert v.versions.profile_weights == config.version
+
+
+# --------------------------------------------- the profile changes the verdict (U1)
+
+
+class TestProfileChangesTheVerdict:
+    """The same idea and scores, judged for two different saved profiles."""
+
+    def test_goal_changes_the_weights_and_the_verdict(
+        self, make_request: MakeRequest, config: VerdictConfig
+    ) -> None:
+        # strong to build and learn from, weak market: fine for a course, not for a startup
+        values = {
+            "demand_pain": 2.5,
+            "competition": 2.0,
+            "differentiation": 3.0,
+            "feasibility": 4.5,
+            "risk": 4.5,
+            "learning": 4.5,
+        }
+        course = evaluate(make_request(values=values, goal="course_project"), config)
+        startup = evaluate(make_request(values=values, goal="startup"), config)
+        assert course.score == pytest.approx(76.5)  # (25+20+45+157.5+45+90) / 5
+        assert startup.score == pytest.approx(64.0)  # (62.5+40+60+67.5+67.5+22.5) / 5
+        assert (course.verdict, startup.verdict) == (VerdictLabel.GO, VerdictLabel.PIVOT)
+
+    def test_fewer_hours_make_the_same_idea_too_big(
+        self, make_request: MakeRequest, config: VerdictConfig
+    ) -> None:
+        roomy = evaluate(make_request(hours_per_week=10, weeks=12, team_size=2), config)
+        tight = evaluate(make_request(hours_per_week=2, weeks=12, team_size=1), config)
+        assert roomy.verdict is not VerdictLabel.NO_GO  # 240 hours available for 100 needed
+        assert tight.verdict is VerdictLabel.NO_GO  # 24 hours available
+        assert any(r.startswith("Feasibility") for r in tight.gate_reasons)
