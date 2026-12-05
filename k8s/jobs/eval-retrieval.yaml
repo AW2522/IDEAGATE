@@ -16,6 +16,7 @@ spec:
     metadata: { labels: { app: eval-retrieval } }
     spec:
       restartPolicy: Never
+      automountServiceAccountToken: false # the Job never talks to the Kubernetes API
       securityContext: { runAsNonRoot: true, runAsUser: 10001 }
       containers:
         - name: eval
@@ -26,8 +27,8 @@ spec:
             - name: DATABASE_URL
               valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
           resources:
-            requests: { cpu: 100m, memory: 384Mi }
-            limits: { cpu: 1500m, memory: 1Gi }
+            requests: { cpu: 100m, memory: 384Mi, ephemeral-storage: 64Mi }
+            limits: { cpu: 1500m, memory: 1Gi, ephemeral-storage: 128Mi }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }

@@ -81,7 +81,8 @@ def wait_run(api: str, run_id: str, token: str, *states: str) -> Any:
         time.sleep(0.5)
 
 
-def main(base: str) -> int:
+def main(base: str) -> None:
+    """Each check exits with status 1 on failure (expect), so reaching the end means passed."""
     wait_ready(base)
     if isinstance(sys.stdout, io.TextIOWrapper):  # titles may hold characters cp1252 lacks
         sys.stdout.reconfigure(errors="replace")
@@ -146,7 +147,7 @@ def main(base: str) -> int:
         # CI: a Discover run makes ~50 model calls; the free tier's daily quota is shared.
         print("skip   discover run (SMOKE_SKIP_DISCOVER=1)")
         print("END-TO-END SMOKE TEST PASSED")
-        return 0
+        return
 
     # M3 + M4 + M5: a Discover run; the scouts query the public sources through M5.
     code, run = call(f"{api}/runs/discover", "POST", {}, token)
@@ -161,8 +162,7 @@ def main(base: str) -> int:
     expect("scouts ran", code == 200 and len(scouts) == 3, [s.get("output") for s in scouts])
 
     print("END-TO-END SMOKE TEST PASSED")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(local_base(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080")))
+    main(local_base(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"))
