@@ -179,13 +179,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
 - [x] Ingress as the single entry point *(ingress-nginx in the CI cluster: page, API, 401 without a token, other hosts 404)*
-- [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
+- [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(`scripts/k8s_rollout_check.sh` in the k8s e2e job; `docs/screenshots/47`)*
 
 ### Git workflow
 - [x] One issue per task, linked to its pull request *(#20-#43, recorded on 2026-12-05 after the work and linked to the PR that delivered it; #37-#43 close when #11 merges)*
 - [x] Conventional commits
 - [ ] Both members author and review pull requests
-- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; screenshot still to take)*
+- [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; `docs/screenshots/03`, `04`)*
 
 ## Submission
 
@@ -200,13 +200,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Known limits and next steps
 
 ### Screenshots (one-line captions)
-- [ ] Protected `main` and a pull request with required checks
+- [x] Protected `main` and a pull request with required checks *(`docs/screenshots/01`, `02`, `13`)*
 - [x] The merge-conflict pull request *(`docs/screenshots/03`, `04`)*
 - [x] A green and a failing GitHub Actions run *(`docs/screenshots/05`, `06`)*
-- [ ] A green and a failing Jenkins run
-- [ ] All pods running
-- [ ] A rollout and a rollback
-- [ ] The NetworkPolicy test
+- [x] A green and a failing Jenkins run *(`docs/screenshots/40`-`44`)*
+- [x] All pods running *(`docs/screenshots/45`, k8s e2e job on the GitHub runner)*
+- [x] A rollout and a rollback *(`docs/screenshots/47`, `scripts/k8s_rollout_check.sh`)*
+- [x] The NetworkPolicy test *(`docs/screenshots/46`)*
 - [x] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE *(`docs/screenshots/21`-`35`)*
 - [x] A trace, the dashboard and a drift report *(`docs/screenshots/22-…-5-trace`, `27`, `28`)*
 - [x] Retrieval result and fine-tuning comparison *(`docs/screenshots/09`, `10`)*
@@ -215,4 +215,4 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] AI-usage log complete (the "what we changed / why" columns are filled in by us)
 - [x] At least 3 design decision records (0001 pgvector, 0002 verdict rules, 0003 cache keys)
 - [ ] Contribution table signed by both members, matching the git history
-- [ ] README lets a new person start the whole system
+- [x] README lets a new person start the whole system *(checked on 2026-12-05: fresh clone, `pip install -r requirements-dev.txt`, `pytest libs services` passed; `docker compose up -d` started all 15 containers; the browser-path smoke test passed every step up to Discover (register, profile, idea, Validate with budget approval, verdict, trace) and the verdict smoke test passed; Discover on the laptop with the free Groq tier was still generating after 30 minutes)*

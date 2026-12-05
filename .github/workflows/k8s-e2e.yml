@@ -22,6 +22,11 @@ jobs:
   k8s-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        # Named explicitly so steps run with -o pipefail: a step that pipes a script into
+        # `tee` still fails when the script fails.
+        shell: bash
     env:
       KUBE_CONTEXT: kind-ideagate
       TAG: ${{ github.sha }}
