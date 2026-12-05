@@ -210,14 +210,14 @@ Groq free quota allowed, the same rows for all three):
 |---|---|---|---|---|---|---|
 | base Qwen2.5-1.5B, 60 rows | 2.64 | 23% | 92% | 93% | 64.4 s | $0 |
 | **fine-tuned, 60 rows** | **1.82** | **43%** | **100%** | **98%** | **43.8 s** | **$0** |
-| base, same 28 rows | 2.29 | 38% | 82% | 100% | 74.5 s | $0 |
-| **fine-tuned, same 28 rows** | **1.36** | **61%** | **100%** | **96%** | **38.4 s** | **$0** |
-| hosted gpt-oss-20b, same 28 rows | 0.69 | 85% | 100% | 81% | 0.8 s | $0.00014 |
+| base, same 30 rows | 2.26 | 35% | 83% | 100% | 72.7 s | $0 |
+| **fine-tuned, same 30 rows** | **1.33** | **60%** | **100%** | **97%** | **36.3 s** | **$0** |
+| hosted gpt-oss-20b, same 30 rows | 0.68 | 86% | 100% | 82% | 0.8 s | $0.00014 |
 
 Fine-tuning cut the mean error by about a third, made every answer valid JSON and halved the
 answer length (hence faster than the base model). The 20B hosted model remains more accurate,
-as expected for a model 13 times larger, but it cited invented evidence ids in 19% of its scores
-against 4% for the fine-tuned model. The hosted models also drafted the labels, so the hosted row
+as expected for a model 13 times larger, but it cited invented evidence ids in 18% of its scores
+against 3% for the fine-tuned model. The hosted models also drafted the labels, so the hosted row
 is an optimistic reference.
 
 **Where it did not help: the risk dimension** (error 2.89, against 1.33–1.89 for the others).

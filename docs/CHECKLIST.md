@@ -135,7 +135,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] At least 300 (idea, evidence, dimension) examples covering all dimensions and score levels *(511 rows after review: train 403, val 48, test 60; every dimension and score level 0-5; `finetune/data/`)*
 - [ ] At least 60 checked by hand and marked; split by idea (80/20); labelled set never used for training *(60 test rows checked and marked in `review.json` by an AI second pass, 8 fixed and 36 dropped; split by idea; retrieval labelled cards excluded. Needs a human confirmation of the 60 rows before ticking)*
 - [x] LoRA/QLoRA on a 1B-3B model (Colab/Kaggle); settings recorded in the repo *(QLoRA, Qwen2.5-1.5B-Instruct, Kaggle T4; `finetune/train_settings.json`: rank 16, lr 2e-4, 3 epochs, val loss 0.570 / 0.535 / 0.531)*
-- [ ] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready`
+- [x] Merged and quantised (GGUF); served in its own container with `/score`, `/health`, `/ready` *(model pod: llama.cpp + `/score`, `/health`, `/ready`; deployed and Ready in the CI kind cluster, run 47521901398)*
 - [x] Output validated; retry once, then fall back to the hosted model (Groq) and log it *(M10 role answers 502 after one retry; M9 falls back, counts `scorer_model_fallbacks_total` and logs; tests in `services/scorers/tests`)*
 - [x] Comparison table: base vs fine-tuned vs hosted (MAE, within-1, valid JSON, real evidence ids, latency, cost) *(`finetune/results/comparison.md`, ADR 0013; base and fine-tuned on all 60 rows, the three models on the same rows the Groq free quota allowed)*
 - [x] One case where fine-tuning did not help, explained *(risk dimension, ADR 0013)*
@@ -172,13 +172,13 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] One image per module (at least 6 distinct), multi-stage, non-root, pinned, tagged by SHA, scanned *(15 images; Trivy scan per image in CI)*
 
 ### Kubernetes
-- [ ] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all except M10 deployed and smoke-tested on every PR in the CI kind cluster, `.github/workflows/k8s-e2e.yml`, ADR 0014; M10 waits for the trained model)*
-- [ ] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout CronJobs and the kb-ingest CronJob deployed; the in-cluster ingest run could not finish on the laptop: Postgres restarted under load; the evaluation Job runs in the CI kind cluster)*
+- [x] Deployments and Services for M1, M3, M5, M6, M7, M8, M9, M10, M11, M12, M13 *(all deployed, rolled out and smoke-tested in the CI kind cluster on every PR, M10 included)*
+- [x] StatefulSet/PVC for Postgres and Redis; CronJobs for scouts and ingestion; Job for evaluation *(StatefulSets, scout/kb-ingest/analyst CronJobs and the evaluation Job deployed in the CI cluster; the Job passes the retrieval gate there)*
 - [x] ConfigMaps (weights, thresholds, budgets, rubrics) and Secrets (API keys, DB password) *(`verdict-rules`, `app-config` budgets, `rubrics`; Secret `app-secrets` from `scripts/k8s_secrets.sh`)*
 - [ ] Liveness and readiness probes; requests and limits measured with `kubectl top` *(done for M1, M2, M3, M4, M5, M11, M13, Postgres, Redis; startup probes on the Python services)*
 - [x] HorizontalPodAutoscaler on the gateway *(1-3 replicas at 70% CPU; seen scaling to 2)*
 - [x] NetworkPolicy: default deny, only M5 reaches the internet; tested from M5 and from another pod *(`scripts/k8s_netpol_check.sh`, run by `k8s_smoke.sh` and so by Jenkins; ADR 0007)*
-- [ ] Ingress as the single entry point
+- [x] Ingress as the single entry point *(ingress-nginx in the CI cluster: page, API, 401 without a token, other hosts 404)*
 - [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
 
 ### Git workflow

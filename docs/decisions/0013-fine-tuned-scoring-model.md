@@ -76,15 +76,15 @@ script. The Groq free tier allows 200,000 tokens per model per day and the datas
 that day's quota, so the run saves each answered row and resumes as the quota frees up. All three
 models on the same rows (`comparison.md`, second table; refreshed as rows arrive):
 
-| model (same 28 test rows) | MAE | within 1 | abstain agreement | valid JSON | real evidence ids | median latency | cost per score |
+| model (same 30 test rows) | MAE | within 1 | abstain agreement | valid JSON | real evidence ids | median latency | cost per score |
 |---|---|---|---|---|---|---|---|
-| base Qwen2.5-1.5B (q4_k_m) | 2.29 | 38% | 75% | 82% | 100% | 74.5 s | $0 |
-| **fine-tuned v1 (q4_k_m)** | **1.36** | **61%** | **100%** | **100%** | **96%** | **38.4 s** | **$0** |
-| hosted `openai/gpt-oss-20b` (Groq) | 0.69 | 85% | 93% | 100% | 81% | 0.8 s | $0.000137 |
+| base Qwen2.5-1.5B (q4_k_m) | 2.26 | 35% | 77% | 83% | 100% | 72.7 s | $0 |
+| **fine-tuned v1 (q4_k_m)** | **1.33** | **60%** | **100%** | **100%** | **97%** | **36.3 s** | **$0** |
+| hosted `openai/gpt-oss-20b` (Groq) | 0.68 | 86% | 93% | 100% | 82% | 0.8 s | $0.000137 |
 
 The hosted 20B model is still the most accurate, which is expected for a model 13 times larger;
 the fine-tuned model closed most of the gap from the base model, never broke the output format,
-cited invented evidence ids less often than the hosted model (4% against 19% of its scores), and
+cited invented evidence ids less often than the hosted model (3% against 18% of its scores), and
 costs nothing per call. The hosted models also drafted the labels (gpt-oss-20b drafted 4 of the
 60 test labels, gpt-oss-120b 30, qwen3.8-27b 26), so the hosted row is an optimistic reference.
 
