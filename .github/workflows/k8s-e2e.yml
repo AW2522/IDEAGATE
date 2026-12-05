@@ -72,6 +72,28 @@ jobs:
           SMOKE_SKIP_DISCOVER: "1"
         run: bash scripts/k8s_smoke.sh
 
+      - name: Ingress is the single entry point (ingress-nginx, as minikube's addon)
+        run: |
+          kubectl --context "$KUBE_CONTEXT" apply -f             https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/kind/deploy.yaml
+          kubectl --context "$KUBE_CONTEXT" -n ingress-nginx rollout status             deploy/ingress-nginx-controller --timeout=300s
+          kubectl --context "$KUBE_CONTEXT" -n ingress-nginx port-forward             svc/ingress-nginx-controller 18088:80 >/dev/null 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -s -o /dev/null http://127.0.0.1:18088/ && break
+            sleep 2
+          done
+          host=(-H "Host: ideagate.local")
+          # The page and the API both come through the one entry point...
+          curl -sSf "${host[@]}" http://127.0.0.1:18088/healthz
+          curl -sSf "${host[@]}" http://127.0.0.1:18088/api/health
+          curl -sSf "${host[@]}" http://127.0.0.1:18088/ | grep -q '<div id="root">'
+          # ...the API still needs a token behind it...
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${host[@]}" http://127.0.0.1:18088/api/profile)
+          test "$code" = 401
+          # ...and any other host name reaches nothing.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: other.local" http://127.0.0.1:18088/)
+          test "$code" = 404
+          echo "ingress ok"
+
       - name: Evaluation Job (the nightly Jenkins stage) runs in the cluster
         run: bash scripts/k8s_eval.sh
 

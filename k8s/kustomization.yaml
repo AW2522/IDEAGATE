@@ -22,3 +22,4 @@ resources:
   - orchestrator.yaml
   - gateway.yaml
   - ui.yaml
+  - ingress.yaml
