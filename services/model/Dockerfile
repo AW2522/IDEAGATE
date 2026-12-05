@@ -13,7 +13,10 @@ FROM ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2e
 # Defaults: the v1 release asset (finetune/train_settings.json has how it was trained).
 ARG MODEL_URL=https://github.com/AW2522/IDEAGATE/releases/download/model-scorer-v1/ideagate-scorer-v1.q4_k_m.gguf
 ARG MODEL_SHA256=33888d07e6ede965be653ac6bee76f94feef7d3a5571d9b15643b34a29d9c864
-ADD --checksum=sha256:${MODEL_SHA256} ${MODEL_URL} /models/scorer.gguf
+# ADD leaves a downloaded file and the folder it creates root-only: open both to the
+# non-root user (the chmod on the folder alone is a tiny layer; the file is not copied again).
+ADD --checksum=sha256:${MODEL_SHA256} --chmod=0444 ${MODEL_URL} /models/scorer.gguf
+RUN chmod 0755 /models
 
 USER 10001
 EXPOSE 8000
