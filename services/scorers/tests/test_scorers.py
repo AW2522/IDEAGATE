@@ -7,6 +7,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 import yaml
 from fastapi.testclient import TestClient
@@ -260,10 +261,13 @@ def test_strip_fence_removes_markdown_wrappers_only() -> None:
 def test_strict_scorer_raises_instead_of_abstaining() -> None:
     from scorer_service.scoring import ModelOutputError
 
+    invalid_twice = Scorer(ReplayClient(["{}", "{}"]), RUBRICS, strict=True)
+    unreachable = Scorer(ReplayClient([LLMError("down")]), RUBRICS, strict=True)
+    request = req()
     with pytest.raises(ModelOutputError, match="invalid model output twice"):
-        run(Scorer(ReplayClient(["{}", "{}"]), RUBRICS, strict=True), req())
+        run(invalid_twice, request)
     with pytest.raises(ModelOutputError, match="model failed"):
-        run(Scorer(ReplayClient([LLMError("down")]), RUBRICS, strict=True), req())
+        run(unreachable, request)
     # Valid answers and real abstains are unchanged in strict mode.
     assert not run(Scorer(ReplayClient([answer()]), RUBRICS, strict=True), req()).score.abstained
 
@@ -279,7 +283,7 @@ def test_m10_role_answers_502_on_invalid_output() -> None:
         app.dependency_overrides.clear()
 
 
-def m10_transport(status: int, body: object) -> object:
+def m10_transport(status: int, body: object) -> httpx.MockTransport:
     import httpx
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -289,7 +293,7 @@ def m10_transport(status: int, body: object) -> object:
     return httpx.MockTransport(handler)
 
 
-def test_m9_uses_m10_first_and_falls_back_to_hosted() -> None:
+def test_m9_uses_m10_first_and_falls_back_to_hosted(monkeypatch: pytest.MonkeyPatch) -> None:
     import httpx
 
     hosted = Scorer(ReplayClient([answer(score=1)], model="hosted"), RUBRICS)
@@ -297,17 +301,17 @@ def test_m9_uses_m10_first_and_falls_back_to_hosted() -> None:
     app.dependency_overrides[get_scorer] = lambda: hosted
     try:
         with TestClient(app) as client:
-            app.state.m10 = httpx.AsyncClient(
-                base_url="http://m10",
-                transport=m10_transport(200, tuned.model_dump(mode="json")),  # type: ignore[arg-type]
+            good = m10_transport(200, tuned.model_dump(mode="json"))
+            monkeypatch.setattr(
+                app.state, "m10", httpx.AsyncClient(base_url="http://m10", transport=good)
             )
             body = client.post("/score", json=req().model_dump(mode="json")).json()
             assert body["score"]["model"] == "scorer-lora@v1"
-            assert hosted.llm.calls == []  # type: ignore[attr-defined]
+            assert hosted.llm.calls == []
 
-            app.state.m10 = httpx.AsyncClient(
-                base_url="http://m10",
-                transport=m10_transport(502, {"detail": "invalid"}),  # type: ignore[arg-type]
+            failing = m10_transport(502, {"detail": "invalid"})
+            monkeypatch.setattr(
+                app.state, "m10", httpx.AsyncClient(base_url="http://m10", transport=failing)
             )
             body = client.post("/score", json=req().model_dump(mode="json")).json()
             assert body["score"]["model"] == "hosted"
