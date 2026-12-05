@@ -1,9 +1,11 @@
 // Validate (U1, U3-U8, U10): pick or write an idea, watch the agents, read the verdict.
+// U5: a new idea first gets the clarifying questions whose answers change the result.
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
+import { withAnswers } from "./clarify";
 import { RunPanel } from "./components";
 import { navigate, type Route } from "./route";
-import type { Idea, Verdict } from "./types";
+import type { ClarifyQuestion, Idea, Verdict } from "./types";
 import { useRun } from "./useRun";
 import { VerdictView } from "./VerdictView";
 
@@ -23,6 +25,9 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Verdict | null>(null);
   const [shown, setShown] = useState<{ verdict: Verdict; runId: string } | null>(null);
+  // null: not asked yet for this text; []: asked, nothing worth asking.
+  const [questions, setQuestions] = useState<ClarifyQuestion[] | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   const { run, steps, error: runError, decide } = useRun(runParam);
 
@@ -60,10 +65,21 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
       }
       setBusy(true);
       try {
+        if (pick === NEW && questions === null) {
+          const out = await api<{ questions: ClarifyQuestion[] }>("/ideas/clarify", {
+            method: "POST",
+            body: { text: text.trim() },
+          }).catch(() => ({ questions: [] })); // optional: never blocks a validation
+          setQuestions(out.questions);
+          if (out.questions.length > 0) return; // show them; the next click validates
+        }
         if (pick === NEW) {
           const idea = await api<Idea>("/ideas", {
             method: "POST",
-            body: { title: title.trim(), text: text.trim() },
+            body: {
+              title: title.trim(),
+              text: withAnswers(text, questions ?? [], answers),
+            },
           });
           ideaId = idea.id;
           version = idea.latest_version;
@@ -79,7 +95,7 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
         setBusy(false);
       }
     },
-    [pick, ideas, title, text, useCache],
+    [pick, ideas, title, text, useCache, questions, answers],
   );
 
   const ideaId = run?.result?.verdict?.idea_id ?? ideaParam;
@@ -87,6 +103,7 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
   const result = run?.result;
   const live = shown ?? (result?.verdict ? { verdict: result.verdict, runId: run!.run_id } : null);
   const canFollowUp = Boolean(live) && !(shown === null && result?.cached);
+  const submitLabel = questions?.length ? "Validate with these answers" : "Validate";
 
   return (
     <section className="page">
@@ -116,12 +133,54 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
               </label>
               <label className="field">
                 <span>Describe the idea</span>
-                <textarea value={text} onChange={(e) => setText(e.target.value)} />
+                <textarea
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setQuestions(null); // a changed text may need other questions
+                  }}
+                />
               </label>
+              {questions && questions.length > 0 && (
+                <fieldset className="stack tight" aria-label="Clarifying questions">
+                  <legend className="small">
+                    Answers that change the result (optional: leave blank to skip)
+                  </legend>
+                  {questions.map((q) => (
+                    <label className="field" key={q.id}>
+                      <span>{q.question}</span>
+                      {q.choices.length === 0 ? (
+                        <input
+                          value={answers[q.id] ?? ""}
+                          onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                          maxLength={200}
+                        />
+                      ) : (
+                        <select
+                          value={answers[q.id] ?? ""}
+                          onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                        >
+                          <option value="">(skip)</option>
+                          {q.choices.map((c) => (
+                            <option key={c.label} value={c.label}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <small className="muted">{q.why}</small>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
             </>
           )}
           <label className="row small" style={{ gap: 8 }}>
-            <input type="checkbox" checked={useCache} onChange={(e) => setUseCache(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={useCache}
+              onChange={(e) => setUseCache(e.target.checked)}
+            />
             <span>Reuse a cached verdict if nothing changed</span>
           </label>
           {error && (
@@ -131,9 +190,11 @@ export function ValidatePage({ route }: Readonly<{ route: Route }>) {
           )}
           <div className="row">
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? "Starting..." : "Validate"}
+              {busy ? "Starting..." : submitLabel}
             </button>
-            <span className="small muted">About a minute: six scorers, the critic and the verdict engine.</span>
+            <span className="small muted">
+              About a minute: six scorers, the critic and the verdict engine.
+            </span>
           </div>
         </form>
       )}

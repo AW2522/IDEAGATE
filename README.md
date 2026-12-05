@@ -86,6 +86,7 @@ A run is started through the gateway and continues in the background
 
 | Route (gateway, needs login) | What it does |
 |---|---|
+| `POST /ideas/clarify` `{text}` | before a new idea is validated (U5): M9's questions whose answer changes a computed feature (stack, kind of user data, own model on a laptop); never what the profile holds |
 | `POST /runs/validate` `{idea_id, version, use_cache?, budget?}` | cache check → retrieve → 6 scorers in parallel → critic → verdict (M11), saved in M2 |
 | `POST /runs/discover` `{budget?}` | 3 scouts in parallel → niches → generated ideas saved in M2 |
 | `GET /runs/{id}` | state, budget used/limits, result or error |

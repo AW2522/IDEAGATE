@@ -123,7 +123,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] U2 Discover: ranked ideas, each with a verdict and short reason
 - [x] U3 Watch the agents work live (agent, tool calls, spend)
 - [x] U4 Approve or decline an expensive deep search (cost stated, waits)
-- [ ] U5 Validate own idea; only result-changing clarifying questions
+- [x] U5 Validate own idea; only result-changing clarifying questions *(M9 `POST /clarify`, plain rules: stack, kind of user data, own model on a laptop, asked only when the idea text leaves it out and never what the profile holds; a test shows every answer changes a computed feature of the dimensions it names; the UI asks before a new idea is validated, answers are optional and stored in the idea text)*
 - [x] U6 Verdict card: verdict, gates, six scores with evidence links, weights, confidence, stability
 - [x] U7 "What would make this GO?" with version 2 computed by the engine
 - [x] U8 Challenge a claim: critic defends or removes it

@@ -27,6 +27,16 @@ export interface Idea {
   created_at: string;
 }
 
+/** U5: a question asked only because its answer changes a computed score feature. */
+export interface ClarifyQuestion {
+  id: "stack" | "data" | "own_model";
+  question: string;
+  why: string;
+  changes: Dimension[];
+  prefix: string;
+  choices: { label: string; adds: string }[];
+}
+
 export interface IdeaVersion {
   idea_id: string;
   version: number;

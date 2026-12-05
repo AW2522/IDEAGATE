@@ -7,6 +7,7 @@ Progress: GET /runs/{id} (a snapshot) or GET /runs/{id}/events (a live SSE strea
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -35,6 +36,8 @@ from .agents import (
 from .clients import HttpServices, UpstreamError
 from .settings import get_settings
 from .workflows import Orchestrator, Run, RunConflict, RunNotFound
+
+log = logging.getLogger("orchestrator")
 
 RUNS_STARTED = Counter("ideagate_runs_started_total", "Runs started", ["workflow"])
 
@@ -101,6 +104,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         agents.generator = HttpGenerator(generator)
     orchestrator = Orchestrator(services, agents, settings.orchestrator)
     app.state.orchestrator = orchestrator
+    app.state.scorers = scorers  # None: no M9, so no clarifying questions
     try:
         yield
     finally:
@@ -152,6 +156,11 @@ class ValidateIn(Strict):
     version: int = Field(ge=1, le=1000)
     use_cache: bool = True
     budget: BudgetIn | None = None
+
+
+class ClarifyIn(Strict):
+    user_id: str = Field(min_length=1, max_length=32)
+    text: str = Field(min_length=10, max_length=5000)
 
 
 class DiscoverIn(Strict):
@@ -226,6 +235,27 @@ async def validate(body: ValidateIn, orch: Orch) -> dict[str, Any]:
     except UpstreamError as exc:
         raise _upstream(exc) from exc
     return _started(run)
+
+
+@app.post("/clarify")
+async def clarify(body: ClarifyIn, orch: Orch, request: Request) -> dict[str, Any]:
+    """U5: questions for a new idea whose answers change the result (M9 decides which)."""
+    scorers: httpx.AsyncClient | None = getattr(request.app.state, "scorers", None)
+    if scorers is None:
+        return {"questions": []}
+    try:
+        profile, _ = await orch.services.get_profile(body.user_id)
+    except UpstreamError as exc:
+        raise _upstream(exc) from exc
+    payload = {"idea_text": body.text, "profile": profile.model_dump(mode="json")}
+    try:
+        response = await scorers.post("/clarify", json=payload)
+        response.raise_for_status()
+    except httpx.HTTPError as exc:  # optional step: the user can still validate
+        log.warning("clarify failed: %s", exc)
+        return {"questions": []}
+    out: dict[str, Any] = response.json()
+    return out
 
 
 @app.post("/runs/discover", status_code=status.HTTP_202_ACCEPTED)

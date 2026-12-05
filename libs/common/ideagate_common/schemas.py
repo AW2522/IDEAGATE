@@ -402,6 +402,35 @@ class EstimateResponse(Strict):
     cost_usd: float = Field(ge=0)
 
 
+class ClarifyRequest(Strict):
+    """A new idea and its author's profile, before the idea is validated (U5)."""
+
+    idea_text: str = Field(min_length=2, max_length=5000)
+    profile: StudentProfile
+
+
+class ClarifyChoice(Strict):
+    label: str
+    adds: str = Field(description="Sentence added to the idea text; empty adds nothing")
+
+
+class ClarifyQuestion(Strict):
+    """A question asked only because its answer changes a computed feature of a score."""
+
+    id: Literal["stack", "data", "own_model"]
+    question: str
+    why: str
+    changes: list[Dimension] = Field(min_length=1)
+    prefix: str = Field(description="For a free-text answer: put before it in the idea text")
+    choices: list[ClarifyChoice] = Field(
+        default_factory=list, description="Empty: the answer is free text"
+    )
+
+
+class ClarifyResponse(Strict):
+    questions: list[ClarifyQuestion] = Field(max_length=3)
+
+
 # ------------------------------------------------------- M12 critic and guardrails
 
 
@@ -515,6 +544,8 @@ EXPORTED_MODELS: dict[str, type[BaseModel]] = {
     "score_response": ScoreResponse,
     "estimate_request": EstimateRequest,
     "estimate_response": EstimateResponse,
+    "clarify_request": ClarifyRequest,
+    "clarify_response": ClarifyResponse,
     "check_request": CheckRequest,
     "check_response": CheckResponse,
     "screen_request": ScreenRequest,

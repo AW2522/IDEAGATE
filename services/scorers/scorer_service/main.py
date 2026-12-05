@@ -2,6 +2,7 @@
 
 POST /score      one dimension: computed features + model judgment, cites evidence or abstains
 POST /estimate   build effort in person-hours (feasibility gate of M11)
+POST /clarify    questions for a new idea whose answers change a computed feature (U5)
 GET  /rubrics    the rubric set version and each rubric's tag
 /health, /ready, /metrics
 
@@ -30,6 +31,8 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 
 from ideagate_common.llm import OpenAICompatClient
 from ideagate_common.schemas import (
+    ClarifyRequest,
+    ClarifyResponse,
     Dimension,
     EstimateRequest,
     EstimateResponse,
@@ -37,6 +40,7 @@ from ideagate_common.schemas import (
     ScoreResponse,
 )
 
+from .clarify import questions
 from .features import NicheSignal
 from .rubrics import load_rubrics
 from .scoring import ModelOutputError, Prices, Scorer
@@ -166,6 +170,12 @@ async def estimate(body: EstimateRequest, scorer: ScorerDep) -> EstimateResponse
     return EstimateResponse(
         hours=hours, reason=reason, tokens_in=t_in, tokens_out=t_out, cost_usd=cost
     )
+
+
+@app.post("/clarify")
+def clarify(body: ClarifyRequest) -> ClarifyResponse:
+    """Plain rules, no model call: free, instant and the same for the same input."""
+    return ClarifyResponse(questions=questions(body.idea_text, body.profile))
 
 
 @app.get("/rubrics")

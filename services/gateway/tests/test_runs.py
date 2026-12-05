@@ -112,3 +112,13 @@ def test_run_input_is_validated_at_the_gateway(client: TestClient) -> None:
     assert client.post("/runs/run_0123456789ab/whatif", json={}, headers=headers).status_code == 422
     assert client.get("/runs/run_0123456789ab", headers=headers).status_code == 404
     assert client.post("/runs/discover", json={}).status_code == 401
+
+
+def test_clarify_goes_to_m3_with_the_token_user(client: TestClient) -> None:
+    headers, _ = setup_idea(client, "clarify@uni.edu")
+    body = {"text": "An assistant that recommends study groups to users."}
+    r = client.post("/ideas/clarify", json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"questions": []}  # no M9 in this in-process setup
+    assert client.post("/ideas/clarify", json={"text": "short"}, headers=headers).status_code == 422
+    assert client.post("/ideas/clarify", json=body).status_code == 401
