@@ -37,7 +37,7 @@ jobs:
 
       - name: Build every module image and load it into the cluster
         run: |
-          for s in verdict profiles traces tools scouts kb analyst scorers critic generator orchestrator gateway ui; do
+          for s in verdict profiles traces tools scouts kb analyst model scorers critic generator orchestrator gateway ui; do
             echo "::group::$s"
             docker build -q -f "services/$s/Dockerfile" -t "ideagate-$s:$TAG" .
             kind load docker-image --name ideagate "ideagate-$s:$TAG"

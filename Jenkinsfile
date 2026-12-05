@@ -21,7 +21,7 @@ pipeline {
     // Container name of the minikube node (profile `ideagate`).
     CLUSTER_NODE = 'ideagate'
     KUBE_CONTEXT = 'ideagate'
-    SERVICES = 'verdict profiles traces tools scouts kb analyst scorers critic generator orchestrator gateway ui'
+    SERVICES = 'verdict profiles traces tools scouts kb analyst model scorers critic generator orchestrator gateway ui'
     // Every image the pipeline builds: the services plus the evaluation Job's image.
     IMAGES = "${SERVICES} eval"
   }
