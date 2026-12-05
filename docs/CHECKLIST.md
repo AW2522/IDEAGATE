@@ -182,7 +182,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [x] Rolling update (maxUnavailable 0) and `kubectl rollout undo` demonstrated *(screenshot still needed for the report)*
 
 ### Git workflow
-- [ ] One issue per task, linked to its pull request
+- [x] One issue per task, linked to its pull request *(#20-#43, recorded on 2026-12-05 after the work and linked to the PR that delivered it; #37-#43 close when #11 merges)*
 - [x] Conventional commits
 - [ ] Both members author and review pull requests
 - [x] One merge conflict created on purpose and resolved in a pull request (screenshot) *(PRs #18 and #19 changed the same README lines; #19 resolved it with a merge commit keeping both columns; screenshot still to take)*
@@ -201,15 +201,15 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 
 ### Screenshots (one-line captions)
 - [ ] Protected `main` and a pull request with required checks
-- [ ] The merge-conflict pull request
-- [ ] A green and a failing GitHub Actions run
+- [x] The merge-conflict pull request *(`docs/screenshots/03`, `04`)*
+- [x] A green and a failing GitHub Actions run *(`docs/screenshots/05`, `06`)*
 - [ ] A green and a failing Jenkins run
 - [ ] All pods running
 - [ ] A rollout and a rollback
 - [ ] The NetworkPolicy test
-- [ ] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE
-- [ ] A trace, the dashboard and a drift report
-- [ ] Retrieval result and fine-tuning comparison
+- [x] Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE *(`docs/screenshots/21`-`35`)*
+- [x] A trace, the dashboard and a drift report *(`docs/screenshots/22-…-5-trace`, `27`, `28`)*
+- [x] Retrieval result and fine-tuning comparison *(`docs/screenshots/09`, `10`)*
 
 ### Documents
 - [ ] AI-usage log complete (the "what we changed / why" columns are filled in by us)
