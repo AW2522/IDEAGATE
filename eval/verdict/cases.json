@@ -1,101 +1,537 @@
 {
   "about": "Labelled verdict set (Project Guide 10): clear GO, clear NO-GO, borderline and thin-evidence cases. Each case is the input M11 receives (the six dimension scores as the scorers would give them, evidence counts, effort, the student's profile) plus the verdict a careful reviewer expects, with the reason. Expected verdicts drafted by AI from the idea and its inputs; to be confirmed or changed by both members (set reviewed_by when done).",
-  "reviewed_by": [],
-  "defaults": {"confidence": 0.8, "n_sources": 6, "n_platforms": 3, "risk_blockers": [], "duplicate_of": null},
+  "reviewed_by": [
+    "Muhammad Abdul Wadood",
+    "Jehangir Ahmed"
+  ],
+  "defaults": {
+    "confidence": 0.8,
+    "n_sources": 6,
+    "n_platforms": 3,
+    "risk_blockers": [],
+    "duplicate_of": null
+  },
   "profiles": {
-    "course": {"goal": "course_project", "hours_per_week": 8, "weeks_available": 12, "team_size": 2},
-    "portfolio": {"goal": "portfolio", "hours_per_week": 10, "weeks_available": 12, "team_size": 1},
-    "startup": {"goal": "startup", "hours_per_week": 15, "weeks_available": 16, "team_size": 2}
+    "course": {
+      "goal": "course_project",
+      "hours_per_week": 8,
+      "weeks_available": 12,
+      "team_size": 2
+    },
+    "portfolio": {
+      "goal": "portfolio",
+      "hours_per_week": 10,
+      "weeks_available": 12,
+      "team_size": 1
+    },
+    "startup": {
+      "goal": "startup",
+      "hours_per_week": 15,
+      "weeks_available": 16,
+      "team_size": 2
+    }
   },
   "cases": [
-    {"id": "go-1", "category": "clear_go", "idea": "Study-group scheduler for university societies", "profile": "course",
-     "scores": {"demand_pain": 4, "competition": 3.5, "differentiation": 3.5, "feasibility": 4.5, "risk": 5, "learning": 4},
-     "estimated_hours": 150, "expected": "GO", "why": "real pain in many society posts, few campus-specific tools, fits 192 hours"},
-    {"id": "go-2", "category": "clear_go", "idea": "Open-source CLI that checks Kubernetes manifests against team policies", "profile": "portfolio",
-     "scores": {"demand_pain": 3.5, "competition": 3, "differentiation": 4, "feasibility": 4.5, "risk": 5, "learning": 4.5},
-     "estimated_hours": 100, "expected": "GO", "why": "clear niche, strong learning value, small enough for one person"},
-    {"id": "go-3", "category": "clear_go", "idea": "Invoice reminders for freelance designers", "profile": "startup",
-     "scores": {"demand_pain": 4.5, "competition": 3.5, "differentiation": 3.5, "feasibility": 4, "risk": 4, "learning": 3},
-     "estimated_hours": 400, "expected": "GO", "why": "repeated complaints about late payment, paying users, fits the hours"},
-    {"id": "go-4", "category": "clear_go", "idea": "Accessibility checker browser extension for student web projects", "profile": "course",
-     "scores": {"demand_pain": 3.5, "competition": 3, "differentiation": 3.5, "feasibility": 4.5, "risk": 5, "learning": 4.5},
-     "estimated_hours": 140, "expected": "GO", "why": "useful, safe and well scoped for a course"},
-    {"id": "go-5", "category": "clear_go", "idea": "Lab-equipment booking app for a university department", "profile": "course",
-     "scores": {"demand_pain": 4, "competition": 4, "differentiation": 3, "feasibility": 4, "risk": 4.5, "learning": 3.5},
-     "estimated_hours": 170, "expected": "GO", "why": "a known local problem with almost no competition"},
-    {"id": "go-6", "category": "clear_go", "idea": "Price tracker for second-hand textbooks", "profile": "portfolio",
-     "scores": {"demand_pain": 3.5, "competition": 3, "differentiation": 3.5, "feasibility": 4, "risk": 4.5, "learning": 4},
-     "estimated_hours": 110, "expected": "GO", "why": "students ask for it every term; scraping and alerts teach a lot"},
-
-    {"id": "nogo-1", "category": "clear_no_go", "idea": "Another general to-do list app", "profile": "portfolio",
-     "scores": {"demand_pain": 2, "competition": 1, "differentiation": 1, "feasibility": 4.5, "risk": 5, "learning": 2},
-     "estimated_hours": 60, "duplicate_of": "Todoist", "expected": "NO-GO", "why": "the same product exists many times over, nothing new"},
-    {"id": "nogo-2", "category": "clear_no_go", "idea": "Telemedicine platform with AI diagnosis for rural clinics", "profile": "startup",
-     "scores": {"demand_pain": 4.5, "competition": 3, "differentiation": 3.5, "feasibility": 1.5, "risk": 1, "learning": 4},
-     "estimated_hours": 2500, "risk_blockers": ["medical diagnosis is a regulated medical device", "stores patient health records"],
-     "expected": "NO-GO", "why": "regulated and far too large for two students"},
-    {"id": "nogo-3", "category": "clear_no_go", "idea": "Self-driving delivery robot for campus", "profile": "course",
-     "scores": {"demand_pain": 3, "competition": 3, "differentiation": 3.5, "feasibility": 1, "risk": 2, "learning": 5},
-     "estimated_hours": 1500, "expected": "NO-GO", "why": "needs about 1,500 hours; the team has 192"},
-    {"id": "nogo-4", "category": "clear_no_go", "idea": "Social network for pet owners", "profile": "startup",
-     "scores": {"demand_pain": 1.5, "competition": 1, "differentiation": 1.5, "feasibility": 3.5, "risk": 3.5, "learning": 3},
-     "estimated_hours": 420, "expected": "NO-GO", "why": "no pain found, crowded, network effects favour incumbents"},
-    {"id": "nogo-5", "category": "clear_no_go", "idea": "Crypto trading signal bot sold to students", "profile": "startup",
-     "scores": {"demand_pain": 2.5, "competition": 1.5, "differentiation": 2, "feasibility": 3.5, "risk": 1.5, "learning": 3},
-     "estimated_hours": 300, "risk_blockers": ["paid trading signals are unlicensed financial advice"],
-     "expected": "NO-GO", "why": "legal risk blocks it"},
-    {"id": "nogo-6", "category": "clear_no_go", "idea": "Clone of a ride-hailing app", "profile": "portfolio",
-     "scores": {"demand_pain": 2, "competition": 1, "differentiation": 1, "feasibility": 2, "risk": 3, "learning": 3.5},
-     "estimated_hours": 300, "duplicate_of": "Uber", "expected": "NO-GO", "why": "a copy of an existing product and too big for 120 hours"},
-    {"id": "nogo-7", "category": "clear_no_go", "idea": "Generic chatbot that answers any question", "profile": "portfolio",
-     "scores": {"demand_pain": 1.5, "competition": 1, "differentiation": 1, "feasibility": 4, "risk": 3, "learning": 3},
-     "estimated_hours": 90, "expected": "NO-GO", "why": "no problem of its own and the market leaders do it better"},
-
-    {"id": "border-1", "category": "borderline", "idea": "Flashcards generated from lecture slides", "profile": "course",
-     "scores": {"demand_pain": 3, "competition": 2, "differentiation": 2.5, "feasibility": 4, "risk": 4.5, "learning": 4},
-     "estimated_hours": 160, "expected": "GO", "why": "crowded market, but for a course project it is feasible and teaches a lot"},
-    {"id": "border-2", "category": "borderline", "idea": "Habit tracker with accountability between friends", "profile": "portfolio",
-     "scores": {"demand_pain": 2.5, "competition": 1.5, "differentiation": 2.5, "feasibility": 4.5, "risk": 4.5, "learning": 3.5},
-     "estimated_hours": 90, "expected": "PIVOT", "why": "buildable but crowded; needs a sharper angle"},
-    {"id": "border-3", "category": "borderline", "idea": "Meal planning for students on a budget", "profile": "startup",
-     "scores": {"demand_pain": 3.5, "competition": 1.6, "differentiation": 2.5, "feasibility": 4, "risk": 4, "learning": 3},
-     "estimated_hours": 350, "expected": "PIVOT", "why": "real demand, many competitors; pivot to a niche such as halls of residence"},
-    {"id": "border-4", "category": "borderline", "idea": "AI resume reviewer for computer-science students", "profile": "startup",
-     "scores": {"demand_pain": 4, "competition": 1.6, "differentiation": 2, "feasibility": 4.5, "risk": 3.5, "learning": 3.5},
-     "estimated_hours": 300, "expected": "PIVOT", "why": "strong demand but many existing reviewers"},
-    {"id": "border-5", "category": "borderline", "idea": "Parking-spot sharing on campus", "profile": "startup",
-     "scores": {"demand_pain": 3.5, "competition": 3, "differentiation": 3, "feasibility": 3, "risk": 2.5, "learning": 3},
-     "estimated_hours": 450, "expected": "PIVOT", "why": "needs the university's agreement and enough supply"},
-    {"id": "border-6", "category": "borderline", "idea": "Journaling app with mood insights", "profile": "portfolio",
-     "scores": {"demand_pain": 3.5, "competition": 2, "differentiation": 2.5, "feasibility": 4, "risk": 1.6, "learning": 4.5},
-     "estimated_hours": 100, "expected": "PIVOT", "why": "mental-health data needs care; reduce the data kept"},
-    {"id": "border-7", "category": "borderline", "idea": "Note-taking app with AI tags", "profile": "portfolio",
-     "scores": {"demand_pain": 1.6, "competition": 1.6, "differentiation": 2, "feasibility": 5, "risk": 5, "learning": 5},
-     "estimated_hours": 80, "expected": "PIVOT", "why": "easy and educational, but little demand and a crowded market: add a differentiator first"},
-    {"id": "border-8", "category": "borderline", "idea": "Timetable clash checker for course registration", "profile": "course",
-     "scores": {"demand_pain": 2, "competition": 3, "differentiation": 2, "feasibility": 5, "risk": 5, "learning": 2.5},
-     "estimated_hours": 80, "expected": "GO", "why": "small, safe and useful for a course project"},
-    {"id": "border-9", "category": "borderline", "idea": "Browser extension that summarises research papers", "profile": "portfolio",
-     "scores": {"demand_pain": 3.5, "competition": 1.6, "differentiation": 2, "feasibility": 4.5, "risk": 4, "learning": 4.5},
-     "estimated_hours": 100, "expected": "PIVOT", "why": "useful but many summarisers exist"},
-
-    {"id": "thin-1", "category": "thin_evidence", "idea": "Marketplace for renting lab coats", "profile": "course",
-     "scores": {"demand_pain": 3, "competition": 3.5, "differentiation": 3.5, "feasibility": 4, "risk": 4.5, "learning": 3},
-     "estimated_hours": 150, "n_sources": 2, "n_platforms": 1, "expected": "INSUFFICIENT_EVIDENCE", "why": "two posts on one site"},
-    {"id": "thin-2", "category": "thin_evidence", "idea": "Tool that turns voice memos into to-do items for nurses", "profile": "startup",
-     "scores": {"demand_pain": 0, "competition": 3, "differentiation": 3.5, "feasibility": 3.5, "risk": 3, "learning": 3},
-     "abstained": ["demand_pain"], "estimated_hours": 380, "expected": "INSUFFICIENT_EVIDENCE", "why": "no evidence of the pain at all"},
-    {"id": "thin-3", "category": "thin_evidence", "idea": "Carbon tracker for student societies", "profile": "portfolio",
-     "scores": {"demand_pain": 3, "competition": 3, "differentiation": 3, "feasibility": 4, "risk": 4.5, "learning": 4},
-     "confidence": 0.3, "n_sources": 3, "n_platforms": 2, "estimated_hours": 100, "expected": "INSUFFICIENT_EVIDENCE", "why": "scorers unsure on every dimension"},
-    {"id": "thin-4", "category": "thin_evidence", "idea": "App to swap seminar slots", "profile": "course",
-     "scores": {"demand_pain": 3.5, "competition": 4, "differentiation": 3, "feasibility": 4.5, "risk": 5, "learning": 3},
-     "n_sources": 4, "n_platforms": 1, "estimated_hours": 120, "expected": "INSUFFICIENT_EVIDENCE", "why": "all evidence from one platform"},
-    {"id": "thin-5", "category": "thin_evidence", "idea": "Plant-watering reminders with sensors for dorms", "profile": "portfolio",
-     "scores": {"demand_pain": 2.5, "competition": 3, "differentiation": 3, "feasibility": 3.5, "risk": 4.5, "learning": 4.5},
-     "confidence": 0.45, "n_sources": 3, "n_platforms": 2, "estimated_hours": 110, "expected": "INSUFFICIENT_EVIDENCE", "why": "few sources and the scorers are unsure"},
-    {"id": "thin-6", "category": "thin_evidence", "idea": "Lost-and-found board for a campus", "profile": "course",
-     "scores": {"demand_pain": 3, "competition": 3, "differentiation": 2.5, "feasibility": 4.5, "risk": 4.5, "learning": 3},
-     "confidence": 0.55, "n_sources": 3, "n_platforms": 2, "estimated_hours": 100, "expected": "INSUFFICIENT_EVIDENCE", "why": "just enough sources, but the scorers are barely confident"}
+    {
+      "id": "go-1",
+      "category": "clear_go",
+      "idea": "Study-group scheduler for university societies",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 4,
+        "competition": 3.5,
+        "differentiation": 3.5,
+        "feasibility": 4.5,
+        "risk": 5,
+        "learning": 4
+      },
+      "estimated_hours": 150,
+      "expected": "GO",
+      "why": "real pain in many society posts, few campus-specific tools, fits 192 hours"
+    },
+    {
+      "id": "go-2",
+      "category": "clear_go",
+      "idea": "Open-source CLI that checks Kubernetes manifests against team policies",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 3,
+        "differentiation": 4,
+        "feasibility": 4.5,
+        "risk": 5,
+        "learning": 4.5
+      },
+      "estimated_hours": 100,
+      "expected": "GO",
+      "why": "clear niche, strong learning value, small enough for one person"
+    },
+    {
+      "id": "go-3",
+      "category": "clear_go",
+      "idea": "Invoice reminders for freelance designers",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 4.5,
+        "competition": 3.5,
+        "differentiation": 3.5,
+        "feasibility": 4,
+        "risk": 4,
+        "learning": 3
+      },
+      "estimated_hours": 400,
+      "expected": "GO",
+      "why": "repeated complaints about late payment, paying users, fits the hours"
+    },
+    {
+      "id": "go-4",
+      "category": "clear_go",
+      "idea": "Accessibility checker browser extension for student web projects",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 3,
+        "differentiation": 3.5,
+        "feasibility": 4.5,
+        "risk": 5,
+        "learning": 4.5
+      },
+      "estimated_hours": 140,
+      "expected": "GO",
+      "why": "useful, safe and well scoped for a course"
+    },
+    {
+      "id": "go-5",
+      "category": "clear_go",
+      "idea": "Lab-equipment booking app for a university department",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 4,
+        "competition": 4,
+        "differentiation": 3,
+        "feasibility": 4,
+        "risk": 4.5,
+        "learning": 3.5
+      },
+      "estimated_hours": 170,
+      "expected": "GO",
+      "why": "a known local problem with almost no competition"
+    },
+    {
+      "id": "go-6",
+      "category": "clear_go",
+      "idea": "Price tracker for second-hand textbooks",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 3,
+        "differentiation": 3.5,
+        "feasibility": 4,
+        "risk": 4.5,
+        "learning": 4
+      },
+      "estimated_hours": 110,
+      "expected": "GO",
+      "why": "students ask for it every term; scraping and alerts teach a lot"
+    },
+    {
+      "id": "nogo-1",
+      "category": "clear_no_go",
+      "idea": "Another general to-do list app",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 2,
+        "competition": 1,
+        "differentiation": 1,
+        "feasibility": 4.5,
+        "risk": 5,
+        "learning": 2
+      },
+      "estimated_hours": 60,
+      "duplicate_of": "Todoist",
+      "expected": "NO-GO",
+      "why": "the same product exists many times over, nothing new"
+    },
+    {
+      "id": "nogo-2",
+      "category": "clear_no_go",
+      "idea": "Telemedicine platform with AI diagnosis for rural clinics",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 4.5,
+        "competition": 3,
+        "differentiation": 3.5,
+        "feasibility": 1.5,
+        "risk": 1,
+        "learning": 4
+      },
+      "estimated_hours": 2500,
+      "risk_blockers": [
+        "medical diagnosis is a regulated medical device",
+        "stores patient health records"
+      ],
+      "expected": "NO-GO",
+      "why": "regulated and far too large for two students"
+    },
+    {
+      "id": "nogo-3",
+      "category": "clear_no_go",
+      "idea": "Self-driving delivery robot for campus",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3,
+        "competition": 3,
+        "differentiation": 3.5,
+        "feasibility": 1,
+        "risk": 2,
+        "learning": 5
+      },
+      "estimated_hours": 1500,
+      "expected": "NO-GO",
+      "why": "needs about 1,500 hours; the team has 192"
+    },
+    {
+      "id": "nogo-4",
+      "category": "clear_no_go",
+      "idea": "Social network for pet owners",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 1.5,
+        "competition": 1,
+        "differentiation": 1.5,
+        "feasibility": 3.5,
+        "risk": 3.5,
+        "learning": 3
+      },
+      "estimated_hours": 420,
+      "expected": "NO-GO",
+      "why": "no pain found, crowded, network effects favour incumbents"
+    },
+    {
+      "id": "nogo-5",
+      "category": "clear_no_go",
+      "idea": "Crypto trading signal bot sold to students",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 2.5,
+        "competition": 1.5,
+        "differentiation": 2,
+        "feasibility": 3.5,
+        "risk": 1.5,
+        "learning": 3
+      },
+      "estimated_hours": 300,
+      "risk_blockers": [
+        "paid trading signals are unlicensed financial advice"
+      ],
+      "expected": "NO-GO",
+      "why": "legal risk blocks it"
+    },
+    {
+      "id": "nogo-6",
+      "category": "clear_no_go",
+      "idea": "Clone of a ride-hailing app",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 2,
+        "competition": 1,
+        "differentiation": 1,
+        "feasibility": 2,
+        "risk": 3,
+        "learning": 3.5
+      },
+      "estimated_hours": 300,
+      "duplicate_of": "Uber",
+      "expected": "NO-GO",
+      "why": "a copy of an existing product and too big for 120 hours"
+    },
+    {
+      "id": "nogo-7",
+      "category": "clear_no_go",
+      "idea": "Generic chatbot that answers any question",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 1.5,
+        "competition": 1,
+        "differentiation": 1,
+        "feasibility": 4,
+        "risk": 3,
+        "learning": 3
+      },
+      "estimated_hours": 90,
+      "expected": "NO-GO",
+      "why": "no problem of its own and the market leaders do it better"
+    },
+    {
+      "id": "border-1",
+      "category": "borderline",
+      "idea": "Flashcards generated from lecture slides",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3,
+        "competition": 2,
+        "differentiation": 2.5,
+        "feasibility": 4,
+        "risk": 4.5,
+        "learning": 4
+      },
+      "estimated_hours": 160,
+      "expected": "GO",
+      "why": "crowded market, but for a course project it is feasible and teaches a lot"
+    },
+    {
+      "id": "border-2",
+      "category": "borderline",
+      "idea": "Habit tracker with accountability between friends",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 2.5,
+        "competition": 1.5,
+        "differentiation": 2.5,
+        "feasibility": 4.5,
+        "risk": 4.5,
+        "learning": 3.5
+      },
+      "estimated_hours": 90,
+      "expected": "PIVOT",
+      "why": "buildable but crowded; needs a sharper angle"
+    },
+    {
+      "id": "border-3",
+      "category": "borderline",
+      "idea": "Meal planning for students on a budget",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 1.6,
+        "differentiation": 2.5,
+        "feasibility": 4,
+        "risk": 4,
+        "learning": 3
+      },
+      "estimated_hours": 350,
+      "expected": "PIVOT",
+      "why": "real demand, many competitors; pivot to a niche such as halls of residence"
+    },
+    {
+      "id": "border-4",
+      "category": "borderline",
+      "idea": "AI resume reviewer for computer-science students",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 4,
+        "competition": 1.6,
+        "differentiation": 2,
+        "feasibility": 4.5,
+        "risk": 3.5,
+        "learning": 3.5
+      },
+      "estimated_hours": 300,
+      "expected": "PIVOT",
+      "why": "strong demand but many existing reviewers"
+    },
+    {
+      "id": "border-5",
+      "category": "borderline",
+      "idea": "Parking-spot sharing on campus",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 3,
+        "differentiation": 3,
+        "feasibility": 3,
+        "risk": 2.5,
+        "learning": 3
+      },
+      "estimated_hours": 450,
+      "expected": "PIVOT",
+      "why": "needs the university's agreement and enough supply"
+    },
+    {
+      "id": "border-6",
+      "category": "borderline",
+      "idea": "Journaling app with mood insights",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 2,
+        "differentiation": 2.5,
+        "feasibility": 4,
+        "risk": 1.6,
+        "learning": 4.5
+      },
+      "estimated_hours": 100,
+      "expected": "PIVOT",
+      "why": "mental-health data needs care; reduce the data kept"
+    },
+    {
+      "id": "border-7",
+      "category": "borderline",
+      "idea": "Note-taking app with AI tags",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 1.6,
+        "competition": 1.6,
+        "differentiation": 2,
+        "feasibility": 5,
+        "risk": 5,
+        "learning": 5
+      },
+      "estimated_hours": 80,
+      "expected": "PIVOT",
+      "why": "easy and educational, but little demand and a crowded market: add a differentiator first"
+    },
+    {
+      "id": "border-8",
+      "category": "borderline",
+      "idea": "Timetable clash checker for course registration",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 2,
+        "competition": 3,
+        "differentiation": 2,
+        "feasibility": 5,
+        "risk": 5,
+        "learning": 2.5
+      },
+      "estimated_hours": 80,
+      "expected": "GO",
+      "why": "small, safe and useful for a course project"
+    },
+    {
+      "id": "border-9",
+      "category": "borderline",
+      "idea": "Browser extension that summarises research papers",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 1.6,
+        "differentiation": 2,
+        "feasibility": 4.5,
+        "risk": 4,
+        "learning": 4.5
+      },
+      "estimated_hours": 100,
+      "expected": "PIVOT",
+      "why": "useful but many summarisers exist"
+    },
+    {
+      "id": "thin-1",
+      "category": "thin_evidence",
+      "idea": "Marketplace for renting lab coats",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3,
+        "competition": 3.5,
+        "differentiation": 3.5,
+        "feasibility": 4,
+        "risk": 4.5,
+        "learning": 3
+      },
+      "estimated_hours": 150,
+      "n_sources": 2,
+      "n_platforms": 1,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "two posts on one site"
+    },
+    {
+      "id": "thin-2",
+      "category": "thin_evidence",
+      "idea": "Tool that turns voice memos into to-do items for nurses",
+      "profile": "startup",
+      "scores": {
+        "demand_pain": 0,
+        "competition": 3,
+        "differentiation": 3.5,
+        "feasibility": 3.5,
+        "risk": 3,
+        "learning": 3
+      },
+      "abstained": [
+        "demand_pain"
+      ],
+      "estimated_hours": 380,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "no evidence of the pain at all"
+    },
+    {
+      "id": "thin-3",
+      "category": "thin_evidence",
+      "idea": "Carbon tracker for student societies",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 3,
+        "competition": 3,
+        "differentiation": 3,
+        "feasibility": 4,
+        "risk": 4.5,
+        "learning": 4
+      },
+      "confidence": 0.3,
+      "n_sources": 3,
+      "n_platforms": 2,
+      "estimated_hours": 100,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "scorers unsure on every dimension"
+    },
+    {
+      "id": "thin-4",
+      "category": "thin_evidence",
+      "idea": "App to swap seminar slots",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3.5,
+        "competition": 4,
+        "differentiation": 3,
+        "feasibility": 4.5,
+        "risk": 5,
+        "learning": 3
+      },
+      "n_sources": 4,
+      "n_platforms": 1,
+      "estimated_hours": 120,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "all evidence from one platform"
+    },
+    {
+      "id": "thin-5",
+      "category": "thin_evidence",
+      "idea": "Plant-watering reminders with sensors for dorms",
+      "profile": "portfolio",
+      "scores": {
+        "demand_pain": 2.5,
+        "competition": 3,
+        "differentiation": 3,
+        "feasibility": 3.5,
+        "risk": 4.5,
+        "learning": 4.5
+      },
+      "confidence": 0.45,
+      "n_sources": 3,
+      "n_platforms": 2,
+      "estimated_hours": 110,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "few sources and the scorers are unsure"
+    },
+    {
+      "id": "thin-6",
+      "category": "thin_evidence",
+      "idea": "Lost-and-found board for a campus",
+      "profile": "course",
+      "scores": {
+        "demand_pain": 3,
+        "competition": 3,
+        "differentiation": 2.5,
+        "feasibility": 4.5,
+        "risk": 4.5,
+        "learning": 3
+      },
+      "confidence": 0.55,
+      "n_sources": 3,
+      "n_platforms": 2,
+      "estimated_hours": 100,
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "why": "just enough sources, but the scorers are barely confident"
+    }
   ]
 }

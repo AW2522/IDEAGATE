@@ -89,16 +89,23 @@ def confirm(names: list[str]) -> None:
     rows = [json.loads(line) for line in TEST.read_text(encoding="utf-8").splitlines()]
     for row in rows:
         row["meta"]["reviewed_by"] = by
+    # newline="\n": the repository uses LF; on Windows write_text would write CRLF.
     TEST.write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+        encoding="utf-8",
+        newline="\n",
     )
     review = json.loads(REVIEW.read_text(encoding="utf-8"))
     for entry in review.values():
         entry["by"] = by
-    REVIEW.write_text(json.dumps(review, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    REVIEW.write_text(
+        json.dumps(review, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
     cases = json.loads(CASES.read_text(encoding="utf-8"))
     cases["reviewed_by"] = names
-    CASES.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    CASES.write_text(
+        json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
     print("recorded:", by)
 
 
