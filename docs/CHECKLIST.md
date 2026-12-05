@@ -148,7 +148,7 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 - [ ] Evaluation harness as a Kubernetes Job and nightly in Jenkins *(Job `k8s/jobs/eval-retrieval.yaml` passed in the CI kind cluster; Jenkins nightly stage added and its timer created, first nightly run pending)*
 - [x] Drift report after each ingestion (freshness, coverage, verdict distribution) *(`kb_service.drift`, printed by every ingest run and at `GET /drift`; on the local data it flagged fewer new GitHub and YC items)*
 - [x] Dashboard: cost per verdict, latency per agent, cache hit rate, fallbacks, approvals, blocked injections *(M13 `GET /dashboard` and `/dashboard.html`)*
-- [ ] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page
+- [x] Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page *(scorers and generator: invalid JSON twice; runner and scorers: timeouts; scouts: nothing found; tools: recorded HN/YC responses with an injected instruction removed)*
 - [ ] Labelled set (clear GO, clear NO-GO, borderline, thin evidence), labelled by both members
 - [ ] Confusion matrix before and after tuning; false GO reported separately; final values in the ConfigMap
 
@@ -190,14 +190,14 @@ Legend: `[x]` done and verified · `[ ]` to do · *(PR #n)* where it was deliver
 ## Submission
 
 ### Report (PDF, at most 10 pages without screenshots)
-- [ ] Summary and changes from the given architecture
-- [ ] Modules and architecture figure
-- [ ] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example
-- [ ] Knowledge base: sources, card counts, retrieval results
-- [ ] Fine-tuning: data, settings, comparison table, case where it did not help
-- [ ] AgenticOps results
-- [ ] Platform: pipeline, Kubernetes design, how requests and limits were measured
-- [ ] Known limits and next steps
+- [x] Summary and changes from the given architecture *(docs/report/report.pdf)*
+- [x] Modules and architecture figure
+- [ ] Verdict design: gates, weights, thresholds, rubrics, tuning matrices, worked example *(in the report except the tuning matrices, which wait for the labelled verdict set)*
+- [x] Knowledge base: sources, card counts, retrieval results
+- [x] Fine-tuning: data, settings, comparison table, case where it did not help
+- [x] AgenticOps results
+- [x] Platform: pipeline, Kubernetes design, how requests and limits were measured
+- [x] Known limits and next steps
 
 ### Screenshots (one-line captions)
 - [ ] Protected `main` and a pull request with required checks
