@@ -6,7 +6,7 @@ USER root
 # Must match the cluster's minor version (minikube profile `ideagate` runs v1.37.0).
 ARG KUBECTL_VERSION=v1.37.0
 RUN apt-get update \
- && apt-get install -y --no-install-recommends docker-cli python3 curl ca-certificates \
+ && apt-get install -y --no-install-recommends docker-cli docker-buildx python3 curl ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && curl --proto =https --tlsv1.2 -fsSLo /usr/local/bin/kubectl \
       "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
@@ -15,6 +15,9 @@ RUN apt-get update \
  && echo "$(cat /tmp/kubectl.sha256)  /usr/local/bin/kubectl" | sha256sum -c - \
  && chmod 0755 /usr/local/bin/kubectl \
  && rm /tmp/kubectl.sha256
+# BuildKit (the buildx plugin above): the model image's Dockerfile uses `ADD --checksum --chmod`,
+# which the legacy builder rejects.
+ENV DOCKER_BUILDKIT=1
 USER jenkins
 
 # Plugins: exactly the versions in plugins.lock (made by lock_plugins.py), each checked against
